@@ -10,4 +10,4 @@
 ## 배포 (GitHub Pages)
 `main` 브랜치에 올리면 `.github/workflows/pages.yml` 이 `site/` 폴더를 GitHub Pages로 자동 배포해요.
 처음 한 번만 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 바꿔 주세요.
-주소: https://money.chuckchuck.kr (가비아 DNS: CNAME money → supabosh.github.io.)
+주소: https://money.chuckchuck.kr (가비아 DNS: CNAME money → loftlife.github.io.)
