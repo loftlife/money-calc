@@ -7,7 +7,7 @@
 - `build/build.py` : 페이지 생성기. 계산기 설명글·입력칸·메뉴를 고친 뒤 `python3 build/build.py` 를 실행하면 `site/*.html` 이 다시 만들어져요.
 - 계산 로직은 `site/assets/app.js` 에 있어요.
 
-## Cloudflare Pages 설정
-- Framework preset: None
-- Build command: (비워두기)
-- Build output directory: `site`
+## 배포 (GitHub Pages)
+`main` 브랜치에 올리면 `.github/workflows/pages.yml` 이 `site/` 폴더를 GitHub Pages로 자동 배포해요.
+처음 한 번만 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 바꿔 주세요.
+주소: https://supabosh.github.io/money-calc/
