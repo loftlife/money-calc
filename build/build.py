@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""머니계산 정적 사이트 생성기. python3 build.py → ../site/*.html"""
+import os, html, hashlib, time
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
+SITE = '머니계산'
+_d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site','assets')
+VER=hashlib.md5((open(os.path.join(_d,'app.js'),'rb').read()+open(os.path.join(_d,'style.css'),'rb').read())).hexdigest()[:8]
+E = html.escape
+
+ICON = {'won':'M4 7h16v10H4zM8 12h8','doc':'M6 4h12v16H6zM9 9h6M9 13h6','up':'M12 4v16M6 10l6-6 6 6','clock':'M12 6v6l4 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18','chart':'M4 18h16M6 14l4-4 3 3 5-5','car':'M5 13l2-5h10l2 5v4H5zM7 17v2M17 17v2','lock':'M5 10h14v9H5zM8 10V7a4 4 0 0 1 8 0v3','pct':'M6 18L18 6M8 8h.01M16 16h.01','home':'M4 11l8-6 8 6v8H4z','grid':'M4 4h16v16H4zM4 12h16M12 4v16','cal':'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4','shield':'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','gift':'M4 10h16v10H4zM12 10v10M4 10l2-4h12l2 4','bolt':'M13 3L5 14h6l-1 7 8-11h-6z','globe':'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M3 12h18M12 3c3 3 3 15 0 18','tag':'M4 4h8l8 8-8 8-8-8zM8 8h.01'}
+
+# (slug 또는 '', 이름, 한 줄 설명, 아이콘)
+GROUPS = [
+ ('급여·근로', [('salary','연봉 실수령액','세금 떼고 매달 얼마 받을까','won'),('severance','퇴직금','근속기간으로 바로 계산','doc'),('unemployment','실업급여','받을 수 있는 금액과 기간','up'),('weekly-pay','주휴수당·시급','알바 주급과 주휴수당','clock'),('insurance','4대보험료','월급에서 빠지는 보험료','shield'),('annual-leave','연차','입사일 기준 연차 일수','cal')]),
+ ('세금', [('','종합소득세·3.3% 환급','프리랜서 세금과 환급액','doc'),('','연말정산','13월의 월급 미리 보기','won')]),
+ ('대출·할부·저축', [('loan','대출 이자','상환 방식별 월 상환액','chart'),('car-loan','자동차 할부','신차·중고차 월 납입금','car'),('savings','예금·적금 이자','세후 만기 수령액','lock')]),
+ ('자동차', [('car-tax','자동차세','배기량·연식별 연 자동차세','car'),('','자동차 보험료','나이·차종별 대략적인 범위','shield'),('','중고차 감가','연식별 예상 시세','chart')]),
+ ('부동산', [('brokerage','중개수수료','매매·전월세 복비','home'),('','취득세','집 살 때 내는 세금','doc'),('rent-conversion','전월세 전환','보증금 ↔ 월세 환산','pct'),('','청약 가점','내 청약 점수 확인','home'),('pyeong','평수 변환','평 ↔ ㎡ 바로 바꾸기','grid')]),
+ ('장사·쇼핑', [('vat','부가세','공급가액과 부가세 나누기','doc'),('discount','할인율','할인가와 중복 할인','tag'),('margin','마진율·원가','판매가와 남는 돈','chart')]),
+ ('생활·가족', [('','환율','오늘 환율로 바꾸기','globe'),('','전기·가스요금','사용량으로 요금 예상','bolt'),('','부모급여·아동수당','받을 수 있는 지원 금액','gift'),('gift-money','축의금·부의금','관계별 적정 금액','gift'),('sebaetdon','세뱃돈','나이별 세뱃돈과 신권 장수','won'),('','지원금 모음','나에게 맞는 정부 지원금','doc')]),
+]
+
+def money(k, label, d, chips=None, **kw): return dict(k=k, label=label, t='money', d=d, unit='원', chips=chips, **kw)
+def number(k, label, d, unit='', chips=None, **kw): return dict(k=k, label=label, t='num', d=d, unit=unit, chips=chips, **kw)
+def seg(k, label, opts, on=0, **kw): return dict(k=k, label=label, t='seg', opts=opts, on=on, **kw)
+def date(k, label, d='', **kw): return dict(k=k, label=label, t='date', d=d, **kw)
+
+M = lambda *v: [int(x) for x in v]
+
+PAGES = {
+'salary': dict(name='연봉 실수령액', h1='연봉 실수령액 계산기',
+  desc='2026년 4대보험 요율과 소득세 기준으로 연봉별 월 실수령액을 계산해요.',
+  fields=[money('sal','연봉 (세전)',40000000,M(3e7,4e7,5e7,6e7,8e7)), money('meal','비과세 식대 (월, 최대 20만 원)',200000),
+          seg('fam','부양가족 수 (본인 포함)',[('1','1명'),('2','2명'),('3','3명'),('4','4명+')]),
+          seg('kid','8~20세 자녀 수',[('0','없음'),('1','1명'),('2','2명'),('3','3명+')])],
+  note='참고용 추정치예요. 회사의 급여 계산 방식과 공제 항목에 따라 실제 금액은 조금 다를 수 있어요.',
+  article='''<h2>실수령액은 이렇게 계산돼요</h2>
+<p>월급에서 4대보험(국민연금, 건강보험, 장기요양보험, 고용보험)과 소득세, 지방소득세를 뺀 금액이 실수령액이에요. 식대처럼 비과세인 금액에는 보험료와 세금이 붙지 않아요.</p>
+<table><tr><th>항목</th><th>근로자 부담 (2026년)</th></tr>
+<tr><td>국민연금</td><td>4.75% (월 소득 41만~659만 원 범위)</td></tr>
+<tr><td>건강보험</td><td>3.595%</td></tr><tr><td>장기요양보험</td><td>건강보험료의 약 13.14%</td></tr>
+<tr><td>고용보험</td><td>0.9%</td></tr><tr><td>지방소득세</td><td>소득세의 10%</td></tr></table>
+<p>소득세는 국세청 근로소득 간이세액표와 같은 방식(근로소득공제, 인적공제, 특별소득공제, 근로소득세액공제)으로 추정해요. 부양가족과 자녀가 많을수록 소득세가 줄어들어요.</p>'''),
+'severance': dict(name='퇴직금', h1='퇴직금 계산기',
+  desc='입사일, 퇴사일, 월급만 넣으면 법정 퇴직금을 바로 계산해요.',
+  fields=[date('start','입사일','2022-03-02'), date('end','퇴사일 (마지막 근무 다음 날)',today=True),
+          money('pay','퇴직 전 월 급여 (세전, 수당 포함)',3500000), money('bonus','연간 상여금',0), money('leave','연간 연차수당',0)],
+  note='법정 퇴직금 기준 추정치예요. 퇴직소득세는 빼지 않았어요. 회사의 퇴직연금 제도(DC형)에 따라 실제 금액은 다를 수 있어요.',
+  article='''<h2>퇴직금 계산 방법</h2>
+<p>퇴직금은 <b>1일 평균임금 × 30일 × (재직일수 ÷ 365)</b>로 계산해요. 1일 평균임금은 퇴직 전 3개월 동안 받은 임금 총액을 그 기간의 일수로 나눈 금액이에요.</p>
+<ul><li>1년 이상, 주 15시간 이상 일했다면 받을 수 있어요.</li><li>상여금과 연차수당은 1년 치의 3/12만큼 3개월 임금에 더해요.</li><li>퇴사일은 마지막으로 일한 날의 다음 날이에요.</li></ul>'''),
+'unemployment': dict(name='실업급여', h1='실업급여 계산기',
+  desc='2026년 상한액·하한액 기준으로 실업급여(구직급여) 하루 금액과 받는 기간을 계산해요.',
+  fields=[seg('age','퇴사 당시 나이',[('u50','50세 미만'),('o50','50세 이상·장애인')]),
+          seg('ins','고용보험 가입 기간',[('0','1년 미만'),('1','1~3년'),('2','3~5년'),('3','5~10년'),('4','10년+')],1),
+          money('pay','퇴직 전 3개월 월평균 급여 (세전)',3000000), number('hours','하루 근무시간',8,'시간')],
+  note='참고용 추정치예요. 실제 금액과 수급 자격은 고용센터 심사로 정해져요.',
+  article='''<h2>실업급여 계산 방법</h2>
+<p>하루 구직급여는 <b>퇴직 전 평균임금의 60%</b>예요. 다만 2026년에는 하루 최대 68,100원, 최소 66,048원(최저시급 10,320원 × 80% × 8시간)으로 정해져 있어요.</p>
+<table><tr><th>가입 기간</th><th>50세 미만</th><th>50세 이상·장애인</th></tr>
+<tr><td>1년 미만</td><td>120일</td><td>120일</td></tr><tr><td>1~3년</td><td>150일</td><td>180일</td></tr>
+<tr><td>3~5년</td><td>180일</td><td>210일</td></tr><tr><td>5~10년</td><td>210일</td><td>240일</td></tr><tr><td>10년 이상</td><td>240일</td><td>270일</td></tr></table>
+<p>퇴사 전 18개월 동안 고용보험 가입일이 180일 이상이고, 비자발적으로 퇴사해야 받을 수 있어요.</p>'''),
+'weekly-pay': dict(name='주휴수당·시급', h1='주휴수당·시급 계산기',
+  desc='시급과 근무시간으로 주휴수당, 주급, 월급을 한 번에 계산해요. 2026년 최저시급 10,320원.',
+  fields=[money('hourly','시급',10320,M(10320,11000,12000,15000)), number('hpd','하루 근무시간',8,'시간'), number('dpw','주 근무일수',5,'일',[3,4,5,6])],
+  note='주 40시간을 넘는 연장근로 수당은 빠져 있어요.',
+  article='''<h2>주휴수당은 이렇게 계산돼요</h2>
+<p>일주일에 15시간 이상 일하고 정해진 날을 모두 출근하면, 하루치 임금을 주휴수당으로 더 받아요. 계산식은 <b>(주 근무시간 ÷ 40) × 8 × 시급</b>이고, 주 40시간 이상이면 8시간분으로 고정돼요.</p>
+<p>월급 환산은 1년 365일을 7일과 12개월로 나눈 4.345주를 곱해요. 2026년 최저시급 10,320원으로 주 40시간 일하면 월 약 215만 원이에요. 법정 월 환산 기준인 209시간으로 계산하면 2,156,880원이에요.</p>'''),
+'insurance': dict(name='4대보험료', h1='4대보험료 계산기',
+  desc='2026년 요율로 국민연금, 건강보험, 장기요양, 고용보험의 근로자·회사 부담액을 계산해요.',
+  fields=[money('pay','월 급여 (비과세 제외)',3000000,M(25e5,3e6,4e6,5e6)),
+          seg('size','회사 규모',[('0.25','150인 미만'),('0.65','150~999인'),('0.85','1,000인 이상')])],
+  note='산재보험은 업종마다 요율이 달라 회사 부담에서 뺐어요.',
+  article='''<h2>2026년 4대보험 요율</h2>
+<table><tr><th>보험</th><th>근로자</th><th>회사</th></tr>
+<tr><td>국민연금</td><td>4.75%</td><td>4.75%</td></tr><tr><td>건강보험</td><td>3.595%</td><td>3.595%</td></tr>
+<tr><td>장기요양보험</td><td>건강보험료의 약 13.14%</td><td>같음</td></tr><tr><td>고용보험</td><td>0.9%</td><td>0.9% + 0.25~0.85%</td></tr></table>
+<p>국민연금은 월 소득 41만~659만 원 사이에서만 계산해요. 그보다 많이 벌어도 659만 원 기준으로 내요.</p>'''),
+'annual-leave': dict(name='연차', h1='연차 계산기',
+  desc='입사일만 넣으면 근로기준법에 따른 내 연차 일수와 다음 발생일을 알려줘요.',
+  fields=[date('join','입사일','2024-03-04'), date('base','기준일',today=True)],
+  note='입사일 기준으로 계산했어요. 회계연도 기준으로 연차를 주는 회사는 다를 수 있어요.',
+  article='''<h2>연차는 이렇게 생겨요</h2>
+<ul><li><b>1년 미만:</b> 한 달을 개근할 때마다 1일씩, 최대 11일</li><li><b>1년 이상:</b> 매년 15일 (출근율 80% 이상)</li><li><b>3년 이상:</b> 2년마다 1일씩 늘어서 최대 25일</li></ul>
+<p>5인 미만 사업장은 연차 규정이 적용되지 않아요.</p>'''),
+'loan': dict(name='대출 이자', h1='대출 이자 계산기',
+  desc='원리금균등, 원금균등, 만기일시 상환 방식별 월 상환액과 총 이자를 비교해요.',
+  fields=[money('amt','대출 금액',100000000,M(3e7,5e7,1e8,3e8)), number('rate','연 이자율',4.5,'%'),
+          number('months','대출 기간',360,'개월',[12,36,60,120,360]),
+          seg('method','상환 방식',[('eq','원리금균등'),('pr','원금균등'),('bu','만기일시')])],
+  note='고정금리 기준 추정치예요. 중도상환수수료와 금리 변동은 빠져 있어요.',
+  article='''<h2>상환 방식, 뭐가 다를까</h2>
+<ul><li><b>원리금균등:</b> 매달 같은 금액을 내요. 주택담보대출에서 가장 흔해요.</li><li><b>원금균등:</b> 원금을 똑같이 나눠 갚아서 처음엔 많이 내고 점점 줄어요. 총 이자가 가장 적어요.</li><li><b>만기일시:</b> 매달 이자만 내고 마지막에 원금을 한 번에 갚아요. 총 이자가 가장 많아요.</li></ul>'''),
+'car-loan': dict(name='자동차 할부', h1='자동차 할부 계산기',
+  desc='신차·중고차 할부의 월 납입금, 총 이자, 취득세까지 한 번에 계산해요.',
+  fields=[seg('type','차량',[('new','신차'),('used','중고차')]), money('price','차량 가격',35000000), money('down','선수금',10000000,M(0,5e6,1e7,15e6)),
+          seg('term','할부 기간',[('24','24개월'),('36','36개월'),('48','48개월'),('60','60개월')],3),
+          number('rate','연 이자율',5.5,'%'), seg('tax','취득세 (7%)',[('0','따로 낼게요'),('1','할부에 포함')])],
+  note='원리금균등 상환 기준 추정치예요. 실제 금리와 조건은 캐피탈사·카드사마다 달라요. 기본 금리는 예시값이에요.',
+  article='''<h2>할부, 이것만 알면 돼요</h2>
+<p>할부 원금은 차량 가격에서 선수금을 뺀 금액이에요. 기간을 늘리면 매달 내는 돈은 줄지만 전체 이자는 늘어나요. 중고차는 보통 신차보다 금리가 높아서 같은 금액이라도 이자 부담이 커요.</p>
+<p>승용차 취득세는 차량 가격의 7%예요. 경차와 친환경차는 감면이 있으니 따로 확인하세요.</p>'''),
+'savings': dict(name='예금·적금 이자', h1='예금·적금 이자 계산기',
+  desc='예금과 적금의 세전·세후 이자와 만기 수령액을 계산해요. 일반과세 15.4%, 세금우대, 비과세.',
+  fields=[seg('kind','상품',[('dep','예금'),('ins','적금')]), money('amt','예치 금액',10000000,M(1e6,5e6,1e7,3e7)),
+          seg('months','기간',[('6','6개월'),('12','12개월'),('24','24개월'),('36','36개월')],1),
+          number('rate','연 이자율',3.5,'%'), seg('tax','이자 과세',[('15.4','일반 15.4%'),('9.5','세금우대 9.5%'),('0','비과세')])],
+  note='단리 기준이에요. 월복리 상품은 조금 더 많이 받아요.',
+  article='''<h2>적금 이자가 생각보다 적은 이유</h2>
+<p>적금은 매달 넣은 돈마다 맡긴 기간이 달라요. 첫 달 돈은 12개월, 마지막 달 돈은 1개월만 이자가 붙어서, 연 3.5% 적금의 실제 이자는 예금의 절반 정도예요.</p>
+<p>이자에는 소득세 14%와 지방소득세 1.4%를 합쳐 15.4%가 붙어요.</p>'''),
+'car-tax': dict(name='자동차세', h1='자동차세 계산기',
+  desc='배기량과 연식으로 올해 자동차세를 계산해요. 차령 경감과 지방교육세 포함.',
+  fields=[seg('kind','차 종류',[('gas','내연기관·하이브리드'),('ev','전기차')]), number('cc','배기량',1998,'cc',[998,1598,1998,2497,3470],show='kind=gas'), number('year','최초 등록 연도',2022,'년')],
+  note='비영업용 승용차 기준이에요. 1월에 1년 치를 미리 내면(연납) 할인받을 수 있어요.',
+  article='''<h2>자동차세 계산 방법</h2>
+<table><tr><th>배기량</th><th>cc당 세액</th></tr><tr><td>1,000cc 이하</td><td>80원</td></tr><tr><td>1,600cc 이하</td><td>140원</td></tr><tr><td>1,600cc 초과</td><td>200원</td></tr></table>
+<p>여기에 지방교육세 30%가 붙어요. 전기차는 배기량과 상관없이 연 10만 원(교육세 포함 13만 원)이에요. 차를 산 지 3년째부터 매년 5%씩, 최대 50%까지 깎아줘요.</p>'''),
+'brokerage': dict(name='중개수수료', h1='부동산 중개수수료 계산기',
+  desc='매매, 전세, 월세 거래금액으로 법정 상한 중개수수료(복비)를 계산해요.',
+  fields=[seg('deal','거래 종류',[('sale','매매'),('jeonse','전세'),('wolse','월세')]),
+          money('price','매매가 또는 보증금',500000000,M(1e8,3e8,5e8,1e9)), money('rent','월세',0,show='deal=wolse')],
+  note='주택 기준 법정 상한이에요. 실제 수수료는 이 금액 안에서 중개사와 협의해요.',
+  article='''<h2>주택 중개수수료 상한 요율</h2>
+<table><tr><th>거래금액</th><th>매매</th><th>전·월세</th></tr>
+<tr><td>5천만 원 미만</td><td>0.6% (한도 25만)</td><td>0.5% (한도 20만)</td></tr>
+<tr><td>5천만~1억</td><td>0.5% (한도 80만)</td><td>0.4% (한도 30만)</td></tr>
+<tr><td>1억~2억</td><td>0.5% (한도 80만)</td><td>0.3%</td></tr>
+<tr><td>2억~6억</td><td>0.4%</td><td>0.3%</td></tr><tr><td>6억~9억</td><td>0.4%</td><td>0.4%</td></tr>
+<tr><td>9억~12억</td><td>0.5%</td><td>0.4%</td></tr><tr><td>12억~15억</td><td>0.6%</td><td>0.5%</td></tr><tr><td>15억 이상</td><td>0.7%</td><td>0.6%</td></tr></table>
+<p>월세는 <b>보증금 + 월세 × 100</b>을 거래금액으로 봐요. 이 금액이 5천만 원 미만이면 월세 × 70으로 다시 계산해요.</p>'''),
+'rent-conversion': dict(name='전월세 전환', h1='전월세 전환 계산기',
+  desc='전세를 월세로 바꿀 때 적정 월세와 법정 상한 전환율을 계산해요.',
+  fields=[money('jeonse','전세 보증금',300000000,M(1e8,2e8,3e8,5e8)), money('depo','월세 보증금',50000000), number('rate','전환율',5.25,'%'),
+          money('rent','제시받은 월세 (선택)',0)],
+  note='계약 기간 중 전세를 월세로 바꿀 때 법정 상한은 한국은행 기준금리 + 2%p예요 (2026년 11월 기준 3.25% + 2%p).',
+  article='''<h2>전월세 전환율이란</h2>
+<p>전세 보증금 일부를 월세로 바꿀 때 적용하는 연 이율이에요. 계산식은 <b>(전세 보증금 − 월세 보증금) × 전환율 ÷ 12</b>예요.</p>
+<p>제시받은 월세를 넣으면 실제 전환율이 몇 %인지 알려줘요. 법정 상한보다 높다면 조정을 요청할 수 있어요.</p>'''),
+'pyeong': dict(name='평수 변환', h1='평수 변환 계산기',
+  desc='평을 ㎡로, ㎡를 평으로 바로 바꿔요. 1평은 3.3058㎡.',
+  fields=[seg('mode','변환',[('p2m','평 → ㎡'),('m2p','㎡ → 평')]), number('val','평수',25,'',[18,24,25,32,34])],
+  note='1평 = 400/121㎡ ≈ 3.3058㎡',
+  article='''<h2>자주 보는 아파트 면적</h2>
+<table><tr><th>전용면적</th><th>전용 평수</th><th>흔히 부르는 평형 (공급)</th></tr>
+<tr><td>59㎡</td><td>약 17.8평</td><td>24~25평형</td></tr><tr><td>84㎡</td><td>약 25.4평</td><td>32~34평형</td></tr><tr><td>114㎡</td><td>약 34.5평</td><td>42~45평형</td></tr></table>
+<p>아파트 광고의 "34평"은 보통 복도와 계단까지 더한 공급면적 기준이에요. 실제로 쓰는 공간은 전용면적이에요.</p>'''),
+'vat': dict(name='부가세', h1='부가세 계산기',
+  desc='합계금액에서 공급가액과 부가세를 나누거나, 공급가액에 부가세 10%를 더해요.',
+  fields=[seg('mode','계산 방식',[('total','합계금액에서 나누기'),('supply','공급가액에 더하기')]), money('amt','금액',110000,M(11000,110000,1100000))],
+  note='부가세율 10% 기준이에요.',
+  article='''<h2>부가세 계산 방법</h2>
+<p>합계금액(부가세 포함)이 있을 때 <b>공급가액 = 합계금액 ÷ 1.1</b>, <b>부가세 = 합계금액 − 공급가액</b>이에요. 공급가액에서 시작한다면 부가세는 공급가액의 10%예요.</p>'''),
+'discount': dict(name='할인율', h1='할인율 계산기',
+  desc='할인가, 할인 금액, 중복 할인의 실제 할인율을 계산해요.',
+  fields=[money('price','원래 가격',50000,M(10000,50000,100000)), number('r1','할인율',20,'%',[10,20,30,50]), number('r2','추가 할인율 (중복 할인)',0,'%',[0,5,10])],
+  note='중복 할인은 먼저 할인된 가격에 다시 할인이 적용돼요.',
+  article='''<h2>20% + 10% 할인은 30%가 아니에요</h2>
+<p>중복 할인은 두 번째 할인이 이미 깎인 가격에 적용돼요. 20% 할인 후 10%를 더 깎으면 원래 가격의 72%를 내니까 실제 할인율은 28%예요.</p>'''),
+'margin': dict(name='마진율·원가', h1='마진율 계산기',
+  desc='원가와 판매가로 마진율, 원가율, 마크업률을 계산하고 목표 마진에 맞는 판매가를 알려줘요.',
+  fields=[money('cost','원가',7000), money('price','판매가',10000), number('target','목표 마진율',30,'%',[20,30,40,50])],
+  note='부가세와 카드 수수료, 배송비는 빠져 있어요.',
+  article='''<h2>마진율과 마크업률의 차이</h2>
+<ul><li><b>마진율</b> = 이익 ÷ 판매가. 7천 원짜리를 1만 원에 팔면 30%예요.</li><li><b>마크업률</b> = 이익 ÷ 원가. 같은 경우 약 42.9%예요.</li></ul>
+<p>목표 마진율로 판매가를 정할 때는 <b>원가 ÷ (1 − 마진율)</b>로 계산해요. 원가에 30%를 더하는 것과 다르니 주의하세요.</p>'''),
+'gift-money': dict(name='축의금·부의금', h1='축의금·부의금 계산기',
+  desc='관계, 친한 정도, 참석 여부로 결혼식 축의금과 장례식 부의금 적정 금액을 알려줘요. 2026년 설문 기준.',
+  fields=[seg('event','경조사',[('wed','결혼식'),('fun','장례식')]),
+          seg('rel','관계',[('family','가족·친척'),('close','친한 친구'),('friend','친구'),('acq','아는 사이'),('cowork','직장 동료'),('boss','직장 상사'),('client','거래처')],2),
+          seg('close','친한 정도',[('-1','가끔 연락'),('0','보통'),('1','아주 친함')],1),
+          seg('attend','참석 여부',[('yes','참석'),('no','못 가요 (송금)')],show='event=wed'),
+          seg('hall','예식 장소',[('normal','일반 예식장'),('hotel','호텔')],show='event=wed&attend=yes'),
+          number('people','함께 가는 인원 (본인 포함)',1,'명',[1,2,3,4],show='event=wed&attend=yes')],
+  note='정답은 없어요. 2026년 설문과 흔한 관례를 바탕으로 한 무난한 금액이에요.',
+  article="""<h2>요즘 축의금, 얼마나 낼까</h2>
+<p>2026년 5월 전국 성인 1,500명 설문(틸리언 프로)에서 축의금 평균은 97,900원, 조의금 평균은 95,300원이었어요. 두 경우 모두 10만 원을 내는 사람이 가장 많았어요(축의금 65.3%, 조의금 61.8%).</p>
+<ul><li>금액을 정하는 기준은 친밀도(86.7%)가 압도적이에요.</li><li>호텔 결혼식에 참석한다면 10만 원(55.9%), 15만 원(18.7%), 20만 원(15.2%) 순이었어요.</li><li>배우자나 가족과 함께 간다면 식대를 생각해 1명당 5만~10만 원을 더하는 경우가 많아요.</li></ul>
+<p>부의금과 축의금은 보통 5만, 10만, 15만, 20만, 30만 원처럼 끊어서 내요.</p>
+<p class="note">출처: <a href="https://v.daum.net/v/20260516003319431">조선일보 「10만원 봉투도 그저 그렇다」 (2026.5.16)</a></p>"""),
+'sebaetdon': dict(name='세뱃돈', h1='세뱃돈 계산기',
+  desc='아이들 나이별로 세뱃돈 적정 금액과 총액, 은행에서 바꿀 신권 장수까지 계산해요.',
+  fields=[number('pre','미취학 아이',0,'명',[0,1,2]), number('e1','초등 저학년',1,'명',[0,1,2]), number('e2','초등 고학년',1,'명',[0,1,2]),
+          number('m','중학생',1,'명',[0,1,2]), number('h','고등학생',0,'명',[0,1,2]), number('u','대학생·취준생',1,'명',[0,1,2]),
+          seg('level','얼마나 줄까요',[('0','알뜰하게'),('1','보통으로'),('2','넉넉하게')],1)],
+  note='2026년 설 설문의 나이별 적정 금액 범위를 바탕으로 했어요.',
+  article="""<h2>나이별 세뱃돈 적정 금액 (2026년 설)</h2>
+<table><tr><th>나이</th><th>적정 금액</th></tr><tr><td>미취학·초등 저학년</td><td>1만~3만 원</td></tr><tr><td>초등 고학년</td><td>3만~5만 원</td></tr><tr><td>중·고등학생</td><td>5만~10만 원</td></tr><tr><td>대학생·취준생</td><td>10만~20만 원</td></tr></table>
+<p>"보통으로"는 범위의 가운데, "알뜰하게"는 아래쪽, "넉넉하게"는 위쪽 금액이에요. 신권은 설 전 1~2주 동안 은행 창구에서 바꿀 수 있어요.</p>
+<p class="note">출처: <a href="https://www.imaeil.com/page/view/2026021217150788280">매일신문 2026 설 세뱃돈 적정 금액</a></p>"""),
+}
+
+def head(title, desc):
+    return f'''<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<meta name="claude:search" content="{E(desc)} 한국어 돈 계산기 사이트 머니계산의 페이지로, 흰 바탕에 초록 포인트의 둥근 카드 디자인입니다.">
+<meta property="og:title" content="{E(title)}">
+<meta property="og:description" content="{E(desc)}">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="assets/style.css?v={VER}">
+</head>'''
+
+HEADER = '''<header><div class="wrap">
+  <a class="logo" href="index.html"><i>₩</i>머니계산</a>
+  <nav><a href="index.html#all">전체 계산기</a><a href="salary.html">연봉</a><a href="loan.html">대출</a></nav>
+</div></header>'''
+FOOTER = '''<footer><div class="wrap">
+  <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="index.html#all">전체 계산기</a></div>
+  <div>머니계산의 모든 계산 결과는 참고용이며 법적 효력이 없습니다. 2026년 기준.</div>
+</div></footer>
+<script src="assets/app.js?v=VERSION"></script>
+</body>
+</html>'''
+AD = '<div class="ad">광고 영역</div>'
+
+def card(slug, name, d, ic):
+    href = f'{slug}.html' if slug else '#'
+    tag = '' if slug else '<span class="tag">준비 중</span>'
+    return f'<a class="tool{"" if slug else " soon"}" href="{href}">{tag}<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ICON[ic]}"/></svg></div><h3>{E(name)}</h3><p>{E(d)}</p></a>'
+
+def field(f):
+    k = f['k']; t = f['t']
+    show = f' data-show="{f["show"]}"' if f.get('show') else ''
+    if t == 'seg':
+        btns = ''.join(f'<button type="button" data-v="{v}"{" class=\"on\"" if i == f["on"] else ""}>{E(l)}</button>' for i, (v, l) in enumerate(f['opts']))
+        return f'<div class="fw"{show}><label>{E(f["label"])}</label><div class="seg" data-k="{k}">{btns}</div></div>'
+    if t == 'date':
+        tod = ' data-today' if f.get('today') else ''
+        return f'<div class="fw"{show}><label for="f-{k}">{E(f["label"])}</label><div class="field"><input type="date" id="f-{k}" data-k="{k}" value="{f["d"]}"{tod}></div></div>'
+    mode = 'numeric' if t == 'money' else 'decimal'
+    val = f'{f["d"]:,}' if t == 'money' else f['d']
+    hint = f'<div class="hint" id="h-{k}"></div>' if t == 'money' else ''
+    chips = ''
+    if f.get('chips'):
+        def lab(v):
+            if t != 'money': return f'{v}{f["unit"]}'
+            return (f'{v//100000000}억' if v >= 1e8 and v % 100000000 == 0 else f'{v/10000:,.0f}만' if v >= 10000 else f'{v:,}') + ('원' if v < 10000 else '')
+        chips = f'<div class="chips" data-for="{k}">' + ''.join(f'<button type="button" data-v="{v}">{lab(v)}</button>' for v in f['chips']) + '</div>'
+    unit = f'<span>{f["unit"]}</span>' if f['unit'] else ''
+    return f'<div class="fw"{show}><label for="f-{k}" id="l-{k}">{E(f["label"])}</label><div class="field"><input id="f-{k}" data-k="{k}" data-t="{t}" inputmode="{mode}" value="{val}">{unit}</div>{hint}{chips}</div>'
+
+def group_of(slug):
+    for g, items in GROUPS:
+        if any(s == slug for s, *_ in items): return g, items
+
+def calc_page(slug, p):
+    g, items = group_of(slug)
+    title = f'{p["h1"]} 2026 | {SITE}'
+    rel = ''.join(card(*it) for it in items if it[0] != slug)
+    body = f'''{head(title, p["desc"])}
+<body data-calc="{slug}">
+{HEADER}
+<main><div class="wrap">
+  <div class="page-head">
+    <div class="crumb"><a href="index.html">홈</a> · {E(g)}</div>
+    <h1>{E(p["h1"])}</h1>
+    <p>{E(p["desc"])}</p>
+  </div>
+  <div class="calc">
+    <form class="card" onsubmit="return false">{"".join(field(f) for f in p["fields"])}</form>
+    <div class="card" aria-live="polite">
+      <div class="res-top"><div class="muted" id="r-label"></div><div class="big" id="r-main"></div><div class="muted" id="r-sub"></div></div>
+      <div class="warn" id="r-warn" hidden></div>
+      <div id="r-sec"></div><div id="r-bars"></div>
+      <div class="note">{E(p["note"])}</div>
+    </div>
+  </div>
+  {AD}
+  <div class="article">{p["article"]}</div>
+  <section class="related"><h2>같이 보면 좋은 계산기</h2><div class="grid">{rel}</div></section>
+</div></main>
+{FOOTER}'''
+    return body
+
+def index_page():
+    n = sum(1 for _, it in GROUPS for s, *_ in it if s)
+    total = sum(len(it) for _, it in GROUPS)
+    groups = ''.join(f'<div class="grp"><h3 class="gh">{E(g)}</h3><div class="grid">{"".join(card(*it) for it in items)}</div></div>' for g, items in GROUPS)
+    return f'''{head(f"{SITE} - 연봉 실수령액, 퇴직금, 대출 이자 등 돈 계산기 모음", "연봉 실수령액, 퇴직금, 실업급여, 대출 이자, 자동차 할부까지. 2026년 기준 돈 계산기를 한곳에서 무료로 쓰세요.")}
+<body>
+{HEADER}
+<main>
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>내 돈 계산,<br>숫자만 넣으면 끝.</h1>
+      <p>연봉 실수령액부터 자동차 할부까지. 2026년 기준으로 바로 계산해 드려요.</p>
+      <div class="hero-links"><a href="severance.html">퇴직금</a><a href="unemployment.html">실업급여</a><a href="loan.html">대출 이자</a><a href="car-loan.html">자동차 할부</a></div>
+    </div>
+    <div class="card">
+      <h3>연봉 실수령액 빠른 계산</h3>
+      <div class="muted">연봉을 입력하면 월 실수령액이 바로 나와요</div>
+      <label for="q-sal">연봉</label>
+      <div class="field"><input id="q-sal" inputmode="numeric" value="40,000,000"><span>원</span></div>
+      <div class="hint" id="q-sal-h"></div>
+      <div class="hero-res">
+        <div><div class="muted">월 예상 실수령액</div><div class="big" id="q-out">0<small>원</small></div></div>
+        <a class="btn" href="salary.html">자세히 계산</a>
+      </div>
+    </div>
+  </div></section>
+  <section class="band" id="all"><div class="wrap">
+    <h2>전체 계산기</h2>
+    <div class="muted">계산기 {total}개 중 {n}개 이용 가능 · 나머지는 차례로 추가돼요</div>
+    {groups}
+    {AD}
+  </div></section>
+</main>
+{FOOTER}'''
+
+def text_page(slug, title, inner):
+    return f'''{head(f"{title} | {SITE}", f"{SITE} {title}")}
+<body>
+{HEADER}
+<main><div class="wrap prose article">{inner}</div></main>
+{FOOTER}'''
+
+ABOUT = '''<h1>머니계산 소개</h1>
+<p>머니계산은 연봉 실수령액, 퇴직금, 실업급여, 대출 이자처럼 생활에 꼭 필요한 돈 계산을 쉽고 빠르게 할 수 있도록 만든 무료 계산기 모음이에요.</p>
+<p>모든 계산은 이용자의 브라우저 안에서만 이루어지고, 입력한 숫자는 서버로 전송되거나 저장되지 않아요.</p>
+<p>계산 기준은 2026년 법령과 공시된 요율이에요. 기준이 바뀌면 업데이트하지만, 결과는 참고용이며 정확한 금액은 관련 기관에서 확인해 주세요.</p>'''
+PRIVACY = '''<h1>개인정보처리방침</h1>
+<p>머니계산(이하 "사이트")은 이용자의 개인정보를 중요하게 생각합니다.</p>
+<h2>1. 수집하는 정보</h2>
+<p>사이트는 회원가입이 없으며, 계산기에 입력한 값은 이용자의 기기 안에서만 처리되고 수집·저장하지 않습니다.</p>
+<h2>2. 쿠키와 광고</h2>
+<p>사이트는 Google AdSense 등 제3자 광고를 게재할 수 있습니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이전 방문 기록을 바탕으로 광고를 게재할 수 있습니다. 이용자는 Google 광고 설정에서 맞춤 광고를 해제할 수 있습니다.</p>
+<h2>3. 방문 통계</h2>
+<p>사이트 개선을 위해 방문 수, 접속 기기 같은 익명 통계를 수집할 수 있으며, 이 정보로 개인을 식별하지 않습니다.</p>
+<h2>4. 문의</h2>
+<p>개인정보 관련 문의는 사이트 운영자에게 연락해 주세요. (연락처는 공개 전에 추가 예정)</p>
+<p>시행일: 2026년 12월 16일</p>'''
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    files = {'index.html': index_page(), 'about.html': text_page('about', '소개', ABOUT), 'privacy.html': text_page('privacy', '개인정보처리방침', PRIVACY)}
+    for slug, p in PAGES.items():
+        files[f'{slug}.html'] = calc_page(slug, p)
+    for name, s in files.items():
+        open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER))
+    print(len(files), 'pages')
+
+if __name__ == '__main__':
+    main()
