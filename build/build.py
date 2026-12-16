@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""머니계산 정적 사이트 생성기. python3 build.py → ../site/*.html"""
+"""머니척척 정적 사이트 생성기. python3 build.py → ../site/*.html"""
 import os, html, hashlib, time
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
-SITE = '머니계산'
+SITE = '머니척척'
+BASE = 'https://money.chuckchuck.kr/'
 _d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site','assets')
 VER=hashlib.md5((open(os.path.join(_d,'app.js'),'rb').read()+open(os.path.join(_d,'style.css'),'rb').read())).hexdigest()[:8]
 E = html.escape
@@ -192,7 +193,7 @@ PAGES = {
 <p class="note">출처: <a href="https://www.imaeil.com/page/view/2026021217150788280">매일신문 2026 설 세뱃돈 적정 금액</a></p>"""),
 }
 
-def head(title, desc):
+def head(title, desc, path=''):
     return f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -200,21 +201,23 @@ def head(title, desc):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(title)}</title>
 <meta name="description" content="{E(desc)}">
-<meta name="claude:search" content="{E(desc)} 한국어 돈 계산기 사이트 머니계산의 페이지로, 흰 바탕에 초록 포인트의 둥근 카드 디자인입니다.">
+<meta name="claude:search" content="{E(desc)} 한국어 돈 계산기 사이트 머니척척의 페이지로, 흰 바탕에 초록 포인트의 둥근 카드 디자인입니다.">
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="{BASE}{path}">
+<link rel="canonical" href="{BASE}{path}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="assets/style.css?v={VER}">
 </head>'''
 
 HEADER = '''<header><div class="wrap">
-  <a class="logo" href="index.html"><i>₩</i>머니계산</a>
+  <a class="logo" href="index.html"><i>₩</i>머니척척</a>
   <nav><a href="index.html#all">전체 계산기</a><a href="salary.html">연봉</a><a href="loan.html">대출</a></nav>
 </div></header>'''
 FOOTER = '''<footer><div class="wrap">
   <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="index.html#all">전체 계산기</a></div>
-  <div>머니계산의 모든 계산 결과는 참고용이며 법적 효력이 없습니다. 2026년 기준.</div>
+  <div>머니척척의 모든 계산 결과는 참고용이며 법적 효력이 없습니다. 2026년 기준.</div>
 </div></footer>
 <script src="assets/app.js?v=VERSION"></script>
 </body>
@@ -255,7 +258,7 @@ def calc_page(slug, p):
     g, items = group_of(slug)
     title = f'{p["h1"]} 2026 | {SITE}'
     rel = ''.join(card(*it) for it in items if it[0] != slug)
-    body = f'''{head(title, p["desc"])}
+    body = f'''{head(title, p["desc"], slug + ".html")}
 <body data-calc="{slug}">
 {HEADER}
 <main><div class="wrap">
@@ -316,18 +319,18 @@ def index_page():
 {FOOTER}'''
 
 def text_page(slug, title, inner):
-    return f'''{head(f"{title} | {SITE}", f"{SITE} {title}")}
+    return f'''{head(f"{title} | {SITE}", f"{SITE} {title}", slug + ".html")}
 <body>
 {HEADER}
 <main><div class="wrap prose article">{inner}</div></main>
 {FOOTER}'''
 
-ABOUT = '''<h1>머니계산 소개</h1>
-<p>머니계산은 연봉 실수령액, 퇴직금, 실업급여, 대출 이자처럼 생활에 꼭 필요한 돈 계산을 쉽고 빠르게 할 수 있도록 만든 무료 계산기 모음이에요.</p>
+ABOUT = '''<h1>머니척척 소개</h1>
+<p>머니척척은 연봉 실수령액, 퇴직금, 실업급여, 대출 이자처럼 생활에 꼭 필요한 돈 계산을 쉽고 빠르게 할 수 있도록 만든 무료 계산기 모음이에요.</p>
 <p>모든 계산은 이용자의 브라우저 안에서만 이루어지고, 입력한 숫자는 서버로 전송되거나 저장되지 않아요.</p>
 <p>계산 기준은 2026년 법령과 공시된 요율이에요. 기준이 바뀌면 업데이트하지만, 결과는 참고용이며 정확한 금액은 관련 기관에서 확인해 주세요.</p>'''
 PRIVACY = '''<h1>개인정보처리방침</h1>
-<p>머니계산(이하 "사이트")은 이용자의 개인정보를 중요하게 생각합니다.</p>
+<p>머니척척(이하 "사이트")은 이용자의 개인정보를 중요하게 생각합니다.</p>
 <h2>1. 수집하는 정보</h2>
 <p>사이트는 회원가입이 없으며, 계산기에 입력한 값은 이용자의 기기 안에서만 처리되고 수집·저장하지 않습니다.</p>
 <h2>2. 쿠키와 광고</h2>
@@ -343,6 +346,9 @@ def main():
     files = {'index.html': index_page(), 'about.html': text_page('about', '소개', ABOUT), 'privacy.html': text_page('privacy', '개인정보처리방침', PRIVACY)}
     for slug, p in PAGES.items():
         files[f'{slug}.html'] = calc_page(slug, p)
+    urls = [BASE] + [BASE + n for n in sorted(files) if n != 'index.html']
+    files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n'
+    files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     for name, s in files.items():
         open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER))
     print(len(files), 'pages')

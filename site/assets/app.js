@@ -1,4 +1,4 @@
-/* 머니계산 공통 스크립트 · 2026년 기준 */
+/* 머니척척 공통 스크립트 · 2026년 기준 */
 {
 const $=id=>document.getElementById(id);
 const won=n=>Math.round(n).toLocaleString('ko-KR');
