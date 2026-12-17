@@ -256,6 +256,13 @@ def group_of(slug):
     for g, items in GROUPS:
         if any(s == slug for s, *_ in items): return g, items
 
+HERO_CHIPS = ['salary','severance','unemployment','loan','car-loan','car-tax','brokerage','rent-conversion','vat','margin','gift-money','sebaetdon']
+
+def hero_chips(cur=''):
+    names = {s: n for _, it in GROUPS for s, n, *_ in it if s}
+    total = sum(len(it) for _, it in GROUPS)
+    return ''.join(f'<a href="{s}.html"' + (' class="cur" aria-current="page"' if s == cur else '') + f'>{E(names[s])}</a>' for s in HERO_CHIPS) + f'<a class="allc" href="#all">계산기 {total}개 전체 보기 ↓</a>'
+
 def all_groups():
     n = sum(1 for _, it in GROUPS for s, *_ in it if s)
     total = sum(len(it) for _, it in GROUPS)
@@ -270,7 +277,7 @@ def all_groups():
 def calc_page(slug, p, variant=None):
     g, items = group_of(slug)
     title = f'{p["h1"]} 2026 | {SITE}'
-    chips = ''.join(f'<a href="{s}.html">{E(n)}</a>' for s, n, *_ in items if s and s != slug)
+    chips = hero_chips(slug)
     main_f = ''.join(field(f) for f in p["fields"] if not f.get('opt'))
     opt_f = ''.join(field(f) for f in p["fields"] if f.get('opt'))
     if opt_f and not variant: main_f += f'<details class="more"><summary>{E(p.get("more","더 입력하기 (선택)"))}</summary>{opt_f}</details>'
@@ -327,7 +334,7 @@ def index_page():
       <h1>내 돈 계산,<br>숫자만 넣으면 끝.</h1>
       <p>연봉 실수령액부터 자동차 할부까지. 2026년 기준으로 바로 계산해 드려요.</p>
     </div>
-    <div class="hero-links hk"><a href="severance.html">퇴직금</a><a href="unemployment.html">실업급여</a><a href="loan.html">대출 이자</a><a href="car-loan.html">자동차 할부</a></div>
+    <div class="hero-links hk">{hero_chips()}</div>
     <div class="card hc">
       <h3>연봉 실수령액 빠른 계산</h3>
       <div class="muted">연봉을 입력하면 월 실수령액이 바로 나와요</div>
