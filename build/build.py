@@ -8,7 +8,7 @@ _d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site','assets')
 VER=hashlib.md5((open(os.path.join(_d,'app.js'),'rb').read()+open(os.path.join(_d,'style.css'),'rb').read())).hexdigest()[:8]
 E = html.escape
 
-ICON = {'won':'M4 7h16v10H4zM8 12h8','doc':'M6 4h12v16H6zM9 9h6M9 13h6','up':'M12 4v16M6 10l6-6 6 6','clock':'M12 6v6l4 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18','chart':'M4 18h16M6 14l4-4 3 3 5-5','car':'M5 13l2-5h10l2 5v4H5zM7 17v2M17 17v2','lock':'M5 10h14v9H5zM8 10V7a4 4 0 0 1 8 0v3','pct':'M6 18L18 6M8 8h.01M16 16h.01','home':'M4 11l8-6 8 6v8H4z','grid':'M4 4h16v16H4zM4 12h16M12 4v16','cal':'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4','shield':'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','gift':'M4 10h16v10H4zM12 10v10M4 10l2-4h12l2 4','bolt':'M13 3L5 14h6l-1 7 8-11h-6z','globe':'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M3 12h18M12 3c3 3 3 15 0 18','tag':'M4 4h8l8 8-8 8-8-8zM8 8h.01'}
+ICON = {'env':'M4 6h16v12H4zM4 7l8 6 8-6','won':'M4 7h16v10H4zM8 12h8','doc':'M6 4h12v16H6zM9 9h6M9 13h6','up':'M12 4v16M6 10l6-6 6 6','clock':'M12 6v6l4 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18','chart':'M4 18h16M6 14l4-4 3 3 5-5','car':'M5 13l2-5h10l2 5v4H5zM7 17v2M17 17v2','lock':'M5 10h14v9H5zM8 10V7a4 4 0 0 1 8 0v3','pct':'M6 18L18 6M8 8h.01M16 16h.01','home':'M4 11l8-6 8 6v8H4z','grid':'M4 4h16v16H4zM4 12h16M12 4v16','cal':'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4','shield':'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','gift':'M4 10h16v10H4zM12 10v10M4 10l2-4h12l2 4','bolt':'M13 3L5 14h6l-1 7 8-11h-6z','globe':'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M3 12h18M12 3c3 3 3 15 0 18','tag':'M4 4h8l8 8-8 8-8-8zM8 8h.01'}
 
 # (slug 또는 '', 이름, 한 줄 설명, 아이콘)
 GROUPS = [
@@ -18,7 +18,7 @@ GROUPS = [
  ('자동차', [('car-tax','자동차세','배기량·연식별 연 자동차세','car'),('','자동차 보험료','나이·차종별 대략적인 범위','shield'),('','중고차 감가','연식별 예상 시세','chart')]),
  ('부동산', [('brokerage','중개수수료','매매·전월세 복비','home'),('','취득세','집 살 때 내는 세금','doc'),('rent-conversion','전월세 전환','보증금 ↔ 월세 환산','pct'),('','청약 가점','내 청약 점수 확인','home'),('pyeong','평수 변환','평 ↔ ㎡ 바로 바꾸기','grid')]),
  ('장사·쇼핑', [('vat','부가세','공급가액과 부가세 나누기','doc'),('discount','할인율','할인가와 중복 할인','tag'),('margin','마진율·원가','판매가와 남는 돈','chart')]),
- ('생활·가족', [('','환율','오늘 환율로 바꾸기','globe'),('','전기·가스요금','사용량으로 요금 예상','bolt'),('gift-money','축의금·부의금','관계별 적정 금액','gift'),('sebaetdon','세뱃돈','나이별 세뱃돈과 신권 장수','won')]),
+ ('생활·가족', [('','환율','오늘 환율로 바꾸기','globe'),('','전기·가스요금','사용량으로 요금 예상','bolt'),('gift-money','축의금·부의금','관계별 적정 금액','gift'),('sebaetdon','세뱃돈','나이별 세뱃돈과 신권 장수','env')]),
 ]
 
 def money(k, label, d, chips=None, add=None, **kw): return dict(k=k, label=label, t='money', d=d, unit='원', chips=chips, add=add, **kw)
