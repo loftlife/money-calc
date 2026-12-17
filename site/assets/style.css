@@ -150,3 +150,6 @@ html{scroll-behavior:smooth}
 .dcard{max-width:720px;margin:0 auto}
 .chips.add button{font-weight:700}
 .chips .reset{color:var(--sub);border-style:dashed}
+.seg[data-k="credit"]{display:grid;grid-template-columns:repeat(6,1fr);overflow:visible}
+.seg[data-k="credit"] button{grid-column:span 2}
+.seg[data-k="credit"] button:nth-child(n+4){grid-column:span 3}
