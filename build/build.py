@@ -362,6 +362,7 @@ def head(title, desc, path=''):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="naver-site-verification" content="c2d9fecf3d003e7d2068947ac73479c16fdaa080" />
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9525174569093022" crossorigin="anonymous"></script>
 <title>{E(title)}</title>
 <meta name="description" content="{E(desc)}">
 <meta name="claude:search" content="{E(desc)} 한국어 돈 계산기 사이트 머니척척의 페이지로, 흰 바탕에 초록 포인트의 둥근 카드 디자인입니다.">
@@ -560,6 +561,7 @@ def main():
         files[f'{slug}.html'] = calc_page(slug, p)
     urls = [BASE] + [BASE + n for n in sorted(files) if n != 'index.html']
     files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n'
+    files['ads.txt'] = 'google.com, pub-9525174569093022, DIRECT, f08c47fec0942fa0\n'
     files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     for name, s in files.items():
         open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER).replace('  SEARCHBOX\n', '  ' + searchbox('hs') + '\n').replace('  MENU\n', '  ' + menu() + '\n').replace('CALCSJS\n', calcs_js() + '\n'))
