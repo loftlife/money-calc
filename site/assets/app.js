@@ -38,7 +38,93 @@ function salaryCore(S,meal,fam,kid){
 }
 const pay=(p,y,n)=>{const r=y/100/12;return r?p*r/(1-(1+r)**-n):p/n};
 
+const progTax=base=>{const br=[[14e6,.06,0],[5e7,.15,126e4],[88e6,.24,576e4],[15e7,.35,1544e4],[3e8,.38,1994e4],[5e8,.4,2594e4],[1e9,.42,3594e4],[Infinity,.45,6594e4]];const b=br.find(x=>base<=x[0]);return Math.max(0,base*b[1]-b[2])};
+let RATES={USD:1351.5,JPY:834.17,EUR:1446.65,CNY:201.36},RATE_DATE='';   // 기본값: 2026-12-16 ECB 기준 (rates.json이 있으면 덮어씀)
+const CUR={USD:['달러','달러'],JPY:['엔화','엔'],EUR:['유로','유로'],CNY:['위안화','위안']};
+const SPREAD={USD:1.75,JPY:1.75,EUR:1.99,CNY:5};
+function setRate(){const c=document.querySelector('.seg[data-k=cur] .on').dataset.v,d=document.querySelector('.seg[data-k=dir] .on').dataset.v;$('f-rate').value=RATES[c];
+ const u=document.querySelector('#f-amt + span');if(u)u.textContent=d==='f2k'?(c==='JPY'?'엔':CUR[c][1]):'원';$('l-rate').textContent=(c==='JPY'?'100엔':'1'+CUR[c][1])+'당 기준 환율 (직접 고칠 수 있어요)'}
 const C={
+'income-tax'(v){
+ const rate=+v.job,fam=+v.fam,inc=v.inc,exp=inc*rate/100,amt=Math.max(0,inc-exp),base=Math.max(0,amt-15e5*fam);
+ const calc=progTax(base),det=Math.max(0,calc-7e4),loc=Math.floor(det*.1),tax=Math.floor(det)+loc;
+ const paid=Math.floor(inc*.03)+Math.floor(inc*.003),diff=paid-tax;
+ return {label:diff>=0?'5월에 돌려받을 돈 (예상)':'5월에 더 낼 돈 (예상)',main:won(Math.abs(diff)),unit:'원',sub:'미리 낸 3.3% '+W(paid)+' · 실제 세금 '+W(tax),
+  warn:inc>=36e6?'수입이 3,600만 원 이상이면 단순경비율을 못 쓸 수 있어서, 실제 세금이 더 많이 나올 수 있어요.':'',
+  sec:[{rows:[['1년 수입',W(inc)],['필요경비 (단순경비율 '+rate+'%)',W(-exp)],['기본공제 ('+fam+'명 × 150만)',W(-Math.min(amt,15e5*fam))],['과세표준',W(base)],['산출세액',W(calc)],['표준세액공제',W(-Math.min(calc,7e4))],['지방소득세 (10%)',W(loc)],['실제 낼 세금',W(tax),'tot'],['미리 낸 세금 (3.3%)',W(paid)],[diff>=0?'환급액':'추가 납부액',W(Math.abs(diff)),'tot']]}]};
+},
+'year-end-tax'(v){
+ const fam=+v.fam,kid=+v.kid,S=v.sal,r=salaryCore(S,2e5,fam,kid),A=Math.max(0,S-24e5);
+ const ded=A<=5e6?A*.7:A<=15e6?35e5+(A-5e6)*.4:A<=45e6?75e5+(A-15e6)*.15:A<=1e8?12e6+(A-45e6)*.05:Math.min(2e7,14.75e6+(A-1e8)*.02);
+ const ins=(r.pen+r.hea+r.ltc+r.emp)*12,th=A*.25;
+ let cd=v.card>=th?(v.card-th)*.15+v.check*.3:Math.max(0,v.check-(th-v.card))*.3;cd=Math.min(cd,A<=7e7?3e6:25e5);
+ const base=Math.max(0,A-ded-15e5*fam-ins-cd),calc=progTax(base);
+ let cr=calc<=13e5?calc*.55:715e3+(calc-13e5)*.3;
+ cr=Math.min(cr,A<=33e6?74e4:A<=7e7?Math.max(66e4,74e4-(A-33e6)*.008):A<=12e7?Math.max(5e5,66e4-(A-7e7)/2):Math.max(2e5,5e5-(A-12e7)/2));
+ const kc=kid===0?0:kid===1?25e4:kid===2?55e4:55e4+4e5*(kid-2);
+ const pc=Math.min(v.pens,9e6)*(A<=55e6?.15:.12);
+ const rc=A<=8e7?Math.min(v.rent,1e7)*(A<=55e6?.17:.15):0,std=rc>0?0:13e4;
+ const det=Math.max(0,calc-cr-kc-pc-rc-std),detAll=Math.floor(det*1.1),paid=(r.tax+r.loc)*12,diff=paid-detAll;
+ return {label:diff>=0?'돌려받을 돈 (예상)':'더 낼 돈 (예상)',main:won(Math.abs(diff)),unit:'원',sub:'미리 뗀 세금 '+W(paid)+' · 결정세액 '+W(detAll),
+  warn:v.rent>0&&A>8e7?'총급여 8,000만 원이 넘으면 월세 세액공제를 받을 수 없어요.':'',
+  sec:[{t:'소득공제',rows:[['총급여 (식대 비과세 제외)',W(A)],['근로소득공제',W(-ded)],['인적공제 ('+fam+'명)',W(-15e5*fam)],['4대보험료',W(-ins)],['카드 소득공제',W(-cd)],['과세표준',W(base),'tot']]},
+   {t:'세액',rows:[['산출세액',W(calc)],['근로소득세액공제',W(-cr)],...(kc?[['자녀세액공제',W(-kc)]]:[]),...(pc?[['연금저축·IRP',W(-pc)]]:[]),...(rc?[['월세',W(-rc)]]:[]),...(std?[['표준세액공제',W(-std)]]:[]),['결정세액 (지방세 포함)',W(detAll),'tot'],['미리 뗀 세금 (1년)',W(paid)],[diff>=0?'환급액':'추가 납부액',W(Math.abs(diff)),'tot']]}]};
+},
+'car-insurance'(v){
+ const mid=8e5*v.age*v.car*v.exp*v.who*v.km,lo=Math.round(mid*.8/1e4)*1e4,hi=Math.round(mid*1.2/1e4)*1e4;
+ return {label:'1년 보험료 (대략)',main:won(lo/1e4)+'~'+won(hi/1e4),unit:'만 원',sub:'한 달로 치면 약 '+kor(Math.round(mid/12/1e3)*1e3),
+  sec:[{t:'이렇게 계산했어요',rows:[['기준 (30대·중형·경력 3년+·나만)','연 80만 원'],['나이','× '+v.age],['차종','× '+v.car],['가입 경력','× '+v.exp],['운전자 범위','× '+v.who],['주행거리 할인','× '+v.km],['예상 중간값',W(Math.round(mid/1e3)*1e3),'tot']]}]};
+},
+'used-car'(v){
+ const yr=new Date().getFullYear(),age=Math.max(0,yr-Math.round(v.year)),imp=v.brand==='imp';
+ const f1=imp?.72:.8,k=imp?.865:.893,ret=age<1?(imp?.85:.9):f1*k**(age-1);
+ const std=Math.max(.5,age)*1.5,dk=Math.max(-.15,Math.min(.06,(std-v.km)*(v.km>std?.02:.01))),acc=+v.acc/100;
+ const val=v.price*ret*(1+dk)*(1-acc),lo=Math.round(val*.92/1e5)*1e5,hi=Math.round(val*1.08/1e5)*1e5;
+ return {label:'예상 중고 시세',main:won(lo/1e4)+'~'+won(hi/1e4),unit:'만 원',sub:'신차 가격의 약 '+Math.round(val/v.price*100)+'% · 차령 '+age+'년',
+  sec:[{rows:[['신차 가격',W(v.price)],['연식 감가 ('+age+'년, 잔존 '+Math.round(ret*100)+'%)',W(v.price*ret)],['주행거리 보정 ('+v.km+'만km, 보통 '+std.toFixed(1).replace('.0','')+'만km)',(dk>=0?'+':'')+Math.round(dk*100)+'%'],...(acc?[['사고 이력','−'+(acc*100)+'%']]:[]),['예상 중간값',W(Math.round(val/1e4)*1e4),'tot']]}]};
+},
+'acquisition-tax'(v){
+ const p=v.price,n=+v.n,adj=v.adj==='yes',big=v.big==='b';
+ let r,heavy=false;
+ if(n===1||(n===2&&!adj)){r=p<=6e8?1:p<=9e8?(p/1e8*2/3-3):3}
+ else if((n===2&&adj)||(n===3&&!adj)){r=8;heavy=true}else{r=12;heavy=true}
+ r=Math.round(r*100)/100;
+ const tax=Math.floor(p*r/100),edu=Math.floor(p*(heavy?.4:r*.1)/100),agr=big?Math.floor(p*(r===12?1:r===8?.6:.2)/100):0;
+ const red=n===1&&v.first==='yes'&&p<=12e8?Math.min(2e6,tax):0,tot=tax-red+edu+agr;
+ return {label:'내야 할 취득세 (합계)',main:won(tot),unit:'원',sub:'취득세율 '+P(r,2)+(heavy?' (중과)':'')+' · 집값의 '+P(tot/p*100,2),
+  sec:[{rows:[['취득세 ('+P(r,2)+')',W(tax)],...(red?[['생애최초 감면',W(-red)]]:[]),['지방교육세',W(edu)],['농어촌특별세',big?W(agr):'없음 (85㎡ 이하)'],['합계',W(tot),'tot']]}]};
+},
+cheongyak(v){
+ const h=Math.max(0,v.home),a=Math.max(0,v.acct),d=+v.dep;
+ const hp=Math.min(32,2+2*Math.floor(h)),dp=Math.min(35,5+5*d),ap=a<.5?1:a<1?2:Math.min(17,2+Math.floor(a)),tot=hp+dp+ap;
+ return {label:'내 청약 가점',main:String(tot),unit:'점 / 84점',sub:tot>=60?'인기 단지도 노려볼 만한 점수예요':tot>=45?'지역·단지에 따라 당첨권이에요':'추첨제나 특별공급도 함께 알아보세요',
+  bars:{t:'항목별 점수',items:[['무주택',hp/32*100,hp+'/32점'],['부양가족',dp/35*100,dp+'/35점'],['통장 기간',ap/17*100,ap+'/17점']]},
+  sec:[{rows:[['무주택 기간 ('+h+'년)',hp+'점'],['부양가족 ('+(d===6?'6명 이상':d+'명')+')',dp+'점'],['청약통장 ('+a+'년)',ap+'점'],['합계',tot+'점','tot']]}]};
+},
+exchange(v){
+ const c=v.cur,cn=CUR[c],sp=SPREAD[c]*(1-Math.min(100,v.pref)/100)/100;
+ const r=v.mode==='buy'?v.rate*(1+sp):v.mode==='sell'?v.rate*(1-sp):v.rate,per=c==='JPY'?100:1;
+ const f2k=v.dir==='f2k',out=f2k?v.amt*r/per:v.amt/r*per;
+ return {label:f2k?'원화로':cn[0]+'(으)로',main:f2k?won(out):out.toLocaleString('ko-KR',{maximumFractionDigits:2}),unit:f2k?'원':cn[1],
+  sub:'적용 환율 '+(c==='JPY'?'100엔':'1'+cn[1])+' = '+r.toLocaleString('ko-KR',{maximumFractionDigits:2})+'원'+(RATE_DATE?' · '+RATE_DATE+' 기준':''),
+  sec:[{rows:[['기준 환율',v.rate.toLocaleString('ko-KR',{maximumFractionDigits:2})+'원'],...(v.mode!=='mid'?[['현찰 수수료 ('+P(SPREAD[c],2)+', 우대 '+v.pref+'%)',P(sp*100,3)]]:[]),['적용 환율',r.toLocaleString('ko-KR',{maximumFractionDigits:2})+'원'],[f2k?v.amt.toLocaleString('ko-KR')+' '+cn[1]:W(v.amt),f2k?W(out):out.toLocaleString('ko-KR',{maximumFractionDigits:2})+' '+cn[1],'tot']]}]};
+},
+utility(v){
+ if(v.kind==='gas'){
+  const mj=v.m3*42.7,use=mj*22.5268,sum=use+1250,vat=sum*.1,tot=Math.floor((sum+vat)/10)*10;
+  return {label:'한 달 가스요금 (예상)',main:won(tot),unit:'원',sub:won(v.m3)+'㎥ ≈ '+won(mj)+'MJ · 서울 주택용',
+   sec:[{rows:[['사용량 ('+won(v.m3)+'㎥ × 42.7MJ)',won(mj)+'MJ'],['사용요금 (1MJ당 22.53원)',W(use)],['기본요금',W(1250)],['부가세 (10%)',W(vat)],['합계 (10원 미만 절사)',W(tot),'tot']]}]};
+ }
+ const k=Math.max(0,v.kwh),s=v.season==='s',b1=s?300:200,b2=s?450:400;
+ const st=k<=b1?0:k<=b2?1:2,basic=[910,1600,7300][st];
+ let e=Math.min(k,b1)*120+Math.max(0,Math.min(k,b2)-b1)*214.6+Math.max(0,k-b2)*307.3;
+ if(s?false:(k>1000)&&[11,0,1].includes(new Date().getMonth()))e+=(k-1000)*(736.2-307.3);
+ const clim=k*9,fuel=k*5,sum=Math.floor(basic+e+clim+fuel),vat=Math.round(sum*.1),fund=Math.floor(sum*.027/10)*10,tot=Math.floor((sum+vat+fund)/10)*10;
+ return {label:'한 달 전기요금 (예상)',main:won(tot),unit:'원',sub:won(k)+'kWh · 누진 '+(st+1)+'단계'+(s?' (여름 구간)':''),
+  warn:st===2?(b2+'kWh를 넘어 3단계 요금이 적용됐어요. 조금만 줄여도 요금이 꽤 내려가요.'):'',
+  sec:[{rows:[['기본요금 ('+(st+1)+'단계)',W(basic)],['전력량요금',W(e)],['기후환경요금 (1kWh당 9원)',W(clim)],['연료비조정요금 (1kWh당 5원)',W(fuel)],['전기요금계',W(sum)],['부가세 (10%)',W(vat)],['전력산업기반기금 (2.7%)',W(fund)],['청구 금액 (10원 미만 절사)',W(tot),'tot']]}]};
+},
+
 salary(v){
  const r=salaryCore(v.sal,Math.min(v.meal,2e5),+v.fam,+v.kid);
  return {label:'월 예상 실수령액',main:won(r.net),unit:'원',sub:'연 환산 약 '+kor(r.net*12)+' · 월 공제액 '+W(r.total),
@@ -175,7 +261,8 @@ function carRate(){const t=document.querySelector('.seg[data-k=type] .on').datas
 const HOOK={
  'car-loan':{type:()=>carRate(),credit:()=>carRate()},
  savings:{kind:x=>{$('l-amt').textContent=x==='dep'?'예치 금액':'월 납입액'}},
- pyeong:{mode:x=>{$('l-val').textContent=x==='p2m'?'평수':'면적 (㎡)'}}
+ pyeong:{mode:x=>{$('l-val').textContent=x==='p2m'?'평수':'면적 (㎡)'}},
+ exchange:{cur:()=>setRate(),dir:()=>setRate()}
 };
 
 const id=document.body.dataset.calc;
@@ -197,6 +284,7 @@ if(id&&C[id]){
  document.querySelectorAll('.seg[data-k]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const h=HOOK[id]&&HOOK[id][s.dataset.k];if(h)h(b.dataset.v);run()}));
  document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=$('f-'+c.dataset.for);
   if(b.dataset.add)el.value=won(num(el)+(+b.dataset.add));else if('reset' in b.dataset)el.value='';else el.value=el.dataset.t==='money'?won(+b.dataset.v):b.dataset.v;run()}));
+ if(id==='exchange'){setRate();fetch('rates.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.rates){Object.assign(RATES,j.rates);RATE_DATE=j.date||'';setRate();run()}}).catch(()=>{})}
  run();
 }
 

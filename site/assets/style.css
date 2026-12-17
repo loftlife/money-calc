@@ -203,3 +203,4 @@ header .mpanel .wrap{display:block;height:auto}
 .allbtn:hover{filter:brightness(1.05)}
 @media(max-width:820px){.hgrid.home{grid-template-areas:"t" "c"}}
 @media(max-width:480px){.pop{gap:2px}.pop a{font-size:13.5px;padding:10px 0;gap:6px}.pop .ic{width:46px;height:46px;border-radius:14px}.pop .ic svg{width:24px;height:24px}}
+.seg:has(>button:nth-child(6)):not(:has(>button:nth-child(7))){display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}

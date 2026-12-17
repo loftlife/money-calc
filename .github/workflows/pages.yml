@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '30 0 * * *'   # 매일 오전 9시 30분(한국 시간) 환율 갱신
 
 permissions:
   contents: read
@@ -22,6 +24,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: 오늘 환율 받기 (실패해도 배포는 계속)
+        continue-on-error: true
+        run: |
+          curl -sf -m 20 "https://api.frankfurter.dev/v1/latest?base=KRW&symbols=USD,JPY,EUR,CNY" -o /tmp/fx.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/fx.json'))
+          r = d['rates']
+          out = {'date': d['date'], 'rates': {k: round((100 if k == 'JPY' else 1) / v, 2) for k, v in r.items()}}
+          json.dump(out, open('site/rates.json', 'w'))
+          print(out)
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
