@@ -143,3 +143,7 @@ html{scroll-behavior:smooth}
  .hk{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:40px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
  .hk::-webkit-scrollbar{display:none}
 }
+
+.dcard{max-width:720px;margin:0 auto}
+.chips.add button{font-weight:700}
+.chips .reset{color:var(--sub);border-style:dashed}

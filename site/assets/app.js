@@ -17,7 +17,7 @@ const BASE_RATE=3.25;           // 한국은행 기준금리 (2026.11)
 /* 연봉 실수령액 */
 function salaryCore(S,meal,fam,kid){
  const M=S/12,T=Math.max(0,M-meal),A=T*12;
- const pen=Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10;
+ const pen=T>0?Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10:0;
  const hea=Math.floor(T*0.03595/10)*10;
  const ltc=Math.floor(hea*0.9448/7.19/10)*10;
  const emp=Math.floor(T*0.009/10)*10;
@@ -75,7 +75,7 @@ unemployment(v){
   sec:[{rows:[['주 근로시간',wh+'시간'],['주급 (기본)',W(wh*v.hourly)],['주휴수당',W(ju)],['주급 합계',W(wk),'tot'],['월 환산 (주급 × 4.345주)',W(mo)]]}]};
 },
 insurance(v){
- const T=v.pay,pen=Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10,hea=Math.floor(T*0.03595/10)*10,ltc=Math.floor(hea*0.9448/7.19/10)*10,emp=Math.floor(T*0.009/10)*10;
+ const T=v.pay,pen=T>0?Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10:0,hea=Math.floor(T*0.03595/10)*10,ltc=Math.floor(hea*0.9448/7.19/10)*10,emp=Math.floor(T*0.009/10)*10;
  const extra=Math.floor(T*(+v.size)/100/10)*10,me=pen+hea+ltc+emp,co=pen+hea+ltc+emp+extra;
  return {label:'근로자 월 부담액',main:won(me),unit:'원',sub:'회사 부담 '+W(co)+' · 합계 '+W(me+co),
   sec:[{t:'근로자 부담',rows:[['국민연금 (4.75%)',W(pen)],['건강보험 (3.595%)',W(hea)],['장기요양보험',W(ltc)],['고용보험 (0.9%)',W(emp)],['합계',W(me),'tot']]},
@@ -193,13 +193,14 @@ if(id&&C[id]){
  document.querySelectorAll('[data-t=money]').forEach(el=>{el.value=num(el)?won(num(el)):'';el.addEventListener('input',()=>{const v=num(el);el.value=v?won(v):'';run()})});
  document.querySelectorAll('[data-t=num],input[type=date]').forEach(el=>el.addEventListener('input',run));
  document.querySelectorAll('.seg[data-k]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const h=HOOK[id]&&HOOK[id][s.dataset.k];if(h)h(b.dataset.v);run()}));
- document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=$('f-'+c.dataset.for);el.value=el.dataset.t==='money'?won(+b.dataset.v):b.dataset.v;run()}));
+ document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=$('f-'+c.dataset.for);
+  if(b.dataset.add)el.value=won(num(el)+(+b.dataset.add));else if('reset' in b.dataset)el.value='';else el.value=el.dataset.t==='money'?won(+b.dataset.v):b.dataset.v;run()}));
  run();
 }
 
 /* 메인 빠른 계산 */
 const q=$('q-sal');
-if(q){const go=()=>{const v=num(q);q.value=v?won(v):'';$('q-sal-h').textContent=kor(v);$('q-out').innerHTML=won(salaryCore(v,2e5,1,0).net)+'<small>원</small>'};q.addEventListener('input',go);go()}
+if(q){q.addEventListener('focus',()=>q.select());const go=()=>{const v=num(q);q.value=v?won(v):'';$('q-sal-h').textContent=kor(v);$('q-out').innerHTML=won(salaryCore(v,2e5,1,0).net)+'<small>원</small>'};q.addEventListener('input',go);go()}
 
 if(typeof module!=='undefined')module.exports={C,salaryCore};
 }

@@ -18,10 +18,10 @@ GROUPS = [
  ('자동차', [('car-tax','자동차세','배기량·연식별 연 자동차세','car'),('','자동차 보험료','나이·차종별 대략적인 범위','shield'),('','중고차 감가','연식별 예상 시세','chart')]),
  ('부동산', [('brokerage','중개수수료','매매·전월세 복비','home'),('','취득세','집 살 때 내는 세금','doc'),('rent-conversion','전월세 전환','보증금 ↔ 월세 환산','pct'),('','청약 가점','내 청약 점수 확인','home'),('pyeong','평수 변환','평 ↔ ㎡ 바로 바꾸기','grid')]),
  ('장사·쇼핑', [('vat','부가세','공급가액과 부가세 나누기','doc'),('discount','할인율','할인가와 중복 할인','tag'),('margin','마진율·원가','판매가와 남는 돈','chart')]),
- ('생활·가족', [('','환율','오늘 환율로 바꾸기','globe'),('','전기·가스요금','사용량으로 요금 예상','bolt'),('','부모급여·아동수당','받을 수 있는 지원 금액','gift'),('gift-money','축의금·부의금','관계별 적정 금액','gift'),('sebaetdon','세뱃돈','나이별 세뱃돈과 신권 장수','won'),('','지원금 모음','나에게 맞는 정부 지원금','doc')]),
+ ('생활·가족', [('','환율','오늘 환율로 바꾸기','globe'),('','전기·가스요금','사용량으로 요금 예상','bolt'),('gift-money','축의금·부의금','관계별 적정 금액','gift'),('sebaetdon','세뱃돈','나이별 세뱃돈과 신권 장수','won')]),
 ]
 
-def money(k, label, d, chips=None, **kw): return dict(k=k, label=label, t='money', d=d, unit='원', chips=chips, **kw)
+def money(k, label, d, chips=None, add=None, **kw): return dict(k=k, label=label, t='money', d=d, unit='원', chips=chips, add=add, **kw)
 def number(k, label, d, unit='', chips=None, **kw): return dict(k=k, label=label, t='num', d=d, unit=unit, chips=chips, **kw)
 def seg(k, label, opts, on=0, **kw): return dict(k=k, label=label, t='seg', opts=opts, on=on, **kw)
 def date(k, label, d='', **kw): return dict(k=k, label=label, t='date', d=d, **kw)
@@ -31,9 +31,10 @@ M = lambda *v: [int(x) for x in v]
 PAGES = {
 'salary': dict(name='연봉 실수령액', h1='연봉 실수령액 계산기',
   desc='2026년 4대보험 요율과 소득세 기준으로 연봉별 월 실수령액을 계산해요.',
-  fields=[money('sal','연봉 (세전)',40000000,M(3e7,4e7,5e7,6e7,8e7)), money('meal','비과세 식대 (월, 최대 20만 원)',200000),
-          seg('fam','부양가족 수 (본인 포함)',[('1','1명'),('2','2명'),('3','3명'),('4','4명+')]),
-          seg('kid','8~20세 자녀 수',[('0','없음'),('1','1명'),('2','2명'),('3','3명+')])],
+  fields=[money('sal','연봉 (세전)',25882560,add=M(1e7,1e6,1e5)), money('meal','비과세 식대 (월, 최대 20만 원)',200000,opt=True),
+          seg('fam','부양가족 수 (본인 포함)',[('1','1명'),('2','2명'),('3','3명'),('4','4명+')],opt=True),
+          seg('kid','8~20세 자녀 수',[('0','없음'),('1','1명'),('2','2명'),('3','3명+')],opt=True)],
+  more='부양가족·식대 입력 (선택)', nudge='부양가족이나 자녀가 있나요?', nudge_sub='넣으면 소득세가 줄어 더 정확해져요',
   note='참고용 추정치예요. 회사의 급여 계산 방식과 공제 항목에 따라 실제 금액은 조금 다를 수 있어요.',
   article='''<h2>실수령액은 이렇게 계산돼요</h2>
 <p>월급에서 4대보험(국민연금, 건강보험, 장기요양보험, 고용보험)과 소득세, 지방소득세를 뺀 금액이 실수령액이에요. 식대처럼 비과세인 금액에는 보험료와 세금이 붙지 않아요.</p>
@@ -42,10 +43,10 @@ PAGES = {
 <tr><td>건강보험</td><td>3.595%</td></tr><tr><td>장기요양보험</td><td>건강보험료의 약 13.14%</td></tr>
 <tr><td>고용보험</td><td>0.9%</td></tr><tr><td>지방소득세</td><td>소득세의 10%</td></tr></table>
 <p>소득세는 국세청 근로소득 간이세액표와 같은 방식(근로소득공제, 인적공제, 특별소득공제, 근로소득세액공제)으로 추정해요. 부양가족과 자녀가 많을수록 소득세가 줄어들어요.</p>'''),
-'severance': dict(name='퇴직금', h1='퇴직금 계산기',
+'severance': dict(name='퇴직금', h1='퇴직금 계산기', grid2=True,
   desc='입사일, 퇴사일, 월급만 넣으면 법정 퇴직금을 바로 계산해요.',
-  fields=[date('start','입사일','2022-03-02'), date('end','퇴사일',today=True),
-          money('pay','월 급여 (세전)',3500000), money('bonus','연간 상여금',0,opt=True), money('leave','연간 연차수당',0,opt=True)],
+  fields=[date('start','입사일','2020-01-01'), date('end','퇴사일',today=True),
+          money('pay','월 급여 (세전)',2156880,add=M(1e6,1e5,1e4)), money('bonus','연간 상여금',0,add=M(1e6,1e5),opt=True), money('leave','연간 연차수당',0,add=M(1e6,1e5),opt=True)],
   more='상여금·연차수당 입력 (선택)', nudge='상여금·연차수당이 있나요?', nudge_sub='넣으면 퇴직금이 더 정확해져요',
   faq=[('퇴직금은 언제까지 받아야 하나요?','회사는 퇴사일로부터 14일 안에 퇴직금을 줘야 해요. 당사자끼리 합의하면 늦출 수 있어요.'),('수습 기간도 재직 기간에 들어가나요?','네. 수습 기간도 근무한 기간이라 재직일수에 포함돼요.'),('퇴직금에도 세금이 붙나요?','퇴직소득세가 붙어요. 근속 연수가 길수록 공제가 커서 세금은 보통 퇴직금의 몇 % 수준이에요.'),('계약직이나 알바도 받을 수 있나요?','1년 이상, 주 15시간 이상 일했다면 고용 형태와 상관없이 받을 수 있어요.')],
   note='법정 퇴직금 기준 추정치예요. 퇴직소득세는 빼지 않았어요. 회사의 퇴직연금 제도(DC형)에 따라 실제 금액은 다를 수 있어요.',
@@ -56,7 +57,8 @@ PAGES = {
   desc='2026년 상한액·하한액 기준으로 실업급여(구직급여) 하루 금액과 받는 기간을 계산해요.',
   fields=[seg('age','퇴사 당시 나이',[('u50','50세 미만'),('o50','50세 이상·장애인')]),
           seg('ins','고용보험 가입 기간',[('0','1년 미만'),('1','1~3년'),('2','3~5년'),('3','5~10년'),('4','10년+')],1),
-          money('pay','퇴직 전 3개월 월평균 급여 (세전)',3000000), number('hours','하루 근무시간',8,'시간')],
+          money('pay','퇴직 전 3개월 월평균 급여 (세전)',2156880,add=M(1e6,1e5,1e4)), number('hours','하루 근무시간',8,'시간',opt=True)],
+  more='근무시간 입력 (선택)', nudge='하루 8시간보다 적게 일했나요?', nudge_sub='근무시간을 넣으면 하한액이 정확해져요',
   note='참고용 추정치예요. 실제 금액과 수급 자격은 고용센터 심사로 정해져요.',
   article='''<h2>실업급여 계산 방법</h2>
 <p>하루 구직급여는 <b>퇴직 전 평균임금의 60%</b>예요. 다만 2026년에는 하루 최대 68,100원, 최소 66,048원(최저시급 10,320원 × 80% × 8시간)으로 정해져 있어요.</p>
@@ -66,15 +68,16 @@ PAGES = {
 <p>퇴사 전 18개월 동안 고용보험 가입일이 180일 이상이고, 비자발적으로 퇴사해야 받을 수 있어요.</p>'''),
 'weekly-pay': dict(name='주휴수당·시급', h1='주휴수당·시급 계산기',
   desc='시급과 근무시간으로 주휴수당, 주급, 월급을 한 번에 계산해요. 2026년 최저시급 10,320원.',
-  fields=[money('hourly','시급',10320,M(10320,11000,12000,15000)), number('hpd','하루 근무시간',8,'시간'), number('dpw','주 근무일수',5,'일',[3,4,5,6])],
+  fields=[money('hourly','시급',10320), number('hpd','하루 근무시간',8,'시간'), number('dpw','주 근무일수',5,'일',[3,4,5,6])],
   note='주 40시간을 넘는 연장근로 수당은 빠져 있어요.',
   article='''<h2>주휴수당은 이렇게 계산돼요</h2>
 <p>일주일에 15시간 이상 일하고 정해진 날을 모두 출근하면, 하루치 임금을 주휴수당으로 더 받아요. 계산식은 <b>(주 근무시간 ÷ 40) × 8 × 시급</b>이고, 주 40시간 이상이면 8시간분으로 고정돼요.</p>
 <p>월급 환산은 1년 365일을 7일과 12개월로 나눈 4.345주를 곱해요. 2026년 최저시급 10,320원으로 주 40시간 일하면 월 약 215만 원이에요. 법정 월 환산 기준인 209시간으로 계산하면 2,156,880원이에요.</p>'''),
 'insurance': dict(name='4대보험료', h1='4대보험료 계산기',
   desc='2026년 요율로 국민연금, 건강보험, 장기요양, 고용보험의 근로자·회사 부담액을 계산해요.',
-  fields=[money('pay','월 급여 (비과세 제외)',3000000,M(25e5,3e6,4e6,5e6)),
-          seg('size','회사 규모',[('0.25','150인 미만'),('0.65','150~999인'),('0.85','1,000인 이상')])],
+  fields=[money('pay','월 급여 (비과세 제외)',2156880,add=M(1e6,1e5,1e4)),
+          seg('size','회사 규모',[('0.25','150인 미만'),('0.65','150~999인'),('0.85','1,000인 이상')],opt=True)],
+  more='회사 규모 입력 (선택)', nudge='회사 부담분도 궁금하다면', nudge_sub='회사 규모를 고르면 회사가 내는 보험료도 정확해져요',
   note='산재보험은 업종마다 요율이 달라 회사 부담에서 뺐어요.',
   article='''<h2>2026년 4대보험 요율</h2>
 <table><tr><th>보험</th><th>근로자</th><th>회사</th></tr>
@@ -90,7 +93,7 @@ PAGES = {
 <p>5인 미만 사업장은 연차 규정이 적용되지 않아요.</p>'''),
 'loan': dict(name='대출 이자', h1='대출 이자 계산기',
   desc='원리금균등, 원금균등, 만기일시 상환 방식별 월 상환액과 총 이자를 비교해요.',
-  fields=[money('amt','대출 금액',100000000,M(3e7,5e7,1e8,3e8)), number('rate','연 이자율',4.5,'%'),
+  fields=[money('amt','대출 금액',100000000,add=M(1e8,1e7,1e6)), number('rate','연 이자율',4.5,'%'),
           number('months','대출 기간',360,'개월',[12,36,60,120,360]),
           seg('method','상환 방식',[('eq','원리금균등'),('pr','원금균등'),('bu','만기일시')])],
   note='고정금리 기준 추정치예요. 중도상환수수료와 금리 변동은 빠져 있어요.',
@@ -98,18 +101,20 @@ PAGES = {
 <ul><li><b>원리금균등:</b> 매달 같은 금액을 내요. 주택담보대출에서 가장 흔해요.</li><li><b>원금균등:</b> 원금을 똑같이 나눠 갚아서 처음엔 많이 내고 점점 줄어요. 총 이자가 가장 적어요.</li><li><b>만기일시:</b> 매달 이자만 내고 마지막에 원금을 한 번에 갚아요. 총 이자가 가장 많아요.</li></ul>'''),
 'car-loan': dict(name='자동차 할부', h1='자동차 할부 계산기',
   desc='신차·중고차 할부의 월 납입금, 총 이자, 취득세까지 한 번에 계산해요.',
-  fields=[seg('type','차량',[('new','신차'),('used','중고차')]), money('price','차량 가격',35000000), money('down','선수금',10000000,M(0,5e6,1e7,15e6)),
+  fields=[seg('type','차량 (기본 금리)',[('new','신차'),('used','중고차')],opt=True), money('price','차량 가격',30000000,add=M(1e7,1e6,1e5)), money('down','선수금',5000000,add=M(1e7,1e6,1e5)),
           seg('term','할부 기간',[('24','24개월'),('36','36개월'),('48','48개월'),('60','60개월')],3),
-          number('rate','연 이자율',5.5,'%'), seg('tax','취득세 (7%)',[('0','따로 낼게요'),('1','할부에 포함')])],
+          number('rate','연 이자율',5.5,'%'), seg('tax','취득세 (7%)',[('0','따로 낼게요'),('1','할부에 포함')],opt=True)],
+  more='중고차·취득세 설정 (선택)', nudge='중고차이거나 취득세도 할부하나요?', nudge_sub='아래에서 바꾸면 월 납입금이 다시 계산돼요',
   note='원리금균등 상환 기준 추정치예요. 실제 금리와 조건은 캐피탈사·카드사마다 달라요. 기본 금리는 예시값이에요.',
   article='''<h2>할부, 이것만 알면 돼요</h2>
 <p>할부 원금은 차량 가격에서 선수금을 뺀 금액이에요. 기간을 늘리면 매달 내는 돈은 줄지만 전체 이자는 늘어나요. 중고차는 보통 신차보다 금리가 높아서 같은 금액이라도 이자 부담이 커요.</p>
 <p>승용차 취득세는 차량 가격의 7%예요. 경차와 친환경차는 감면이 있으니 따로 확인하세요.</p>'''),
 'savings': dict(name='예금·적금 이자', h1='예금·적금 이자 계산기',
   desc='예금과 적금의 세전·세후 이자와 만기 수령액을 계산해요. 일반과세 15.4%, 세금우대, 비과세.',
-  fields=[seg('kind','상품',[('dep','예금'),('ins','적금')]), money('amt','예치 금액',10000000,M(1e6,5e6,1e7,3e7)),
+  fields=[seg('kind','상품',[('dep','예금'),('ins','적금')]), money('amt','예치 금액',10000000,add=M(1e7,1e6,1e5)),
           seg('months','기간',[('6','6개월'),('12','12개월'),('24','24개월'),('36','36개월')],1),
-          number('rate','연 이자율',3.5,'%'), seg('tax','이자 과세',[('15.4','일반 15.4%'),('9.5','세금우대 9.5%'),('0','비과세')])],
+          number('rate','연 이자율',3.5,'%'), seg('tax','이자 과세',[('15.4','일반 15.4%'),('9.5','세금우대 9.5%'),('0','비과세')],opt=True)],
+  more='이자 과세 방식 (선택)', nudge='비과세나 세금우대 상품인가요?', nudge_sub='과세 방식을 바꾸면 세후 금액이 달라져요',
   note='단리 기준이에요. 월복리 상품은 조금 더 많이 받아요.',
   article='''<h2>적금 이자가 생각보다 적은 이유</h2>
 <p>적금은 매달 넣은 돈마다 맡긴 기간이 달라요. 첫 달 돈은 12개월, 마지막 달 돈은 1개월만 이자가 붙어서, 연 3.5% 적금의 실제 이자는 예금의 절반 정도예요.</p>
@@ -124,7 +129,7 @@ PAGES = {
 'brokerage': dict(name='중개수수료', h1='부동산 중개수수료 계산기',
   desc='매매, 전세, 월세 거래금액으로 법정 상한 중개수수료(복비)를 계산해요.',
   fields=[seg('deal','거래 종류',[('sale','매매'),('jeonse','전세'),('wolse','월세')]),
-          money('price','매매가 또는 보증금',500000000,M(1e8,3e8,5e8,1e9)), money('rent','월세',0,show='deal=wolse')],
+          money('price','매매가 또는 보증금',100000000,add=M(1e8,1e7,1e6)), money('rent','월세',0,add=M(1e5,1e4),show='deal=wolse')],
   note='주택 기준 법정 상한이에요. 실제 수수료는 이 금액 안에서 중개사와 협의해요.',
   article='''<h2>주택 중개수수료 상한 요율</h2>
 <table><tr><th>거래금액</th><th>매매</th><th>전·월세</th></tr>
@@ -136,8 +141,9 @@ PAGES = {
 <p>월세는 <b>보증금 + 월세 × 100</b>을 거래금액으로 봐요. 이 금액이 5천만 원 미만이면 월세 × 70으로 다시 계산해요.</p>'''),
 'rent-conversion': dict(name='전월세 전환', h1='전월세 전환 계산기',
   desc='전세를 월세로 바꿀 때 적정 월세와 법정 상한 전환율을 계산해요.',
-  fields=[money('jeonse','전세 보증금',300000000,M(1e8,2e8,3e8,5e8)), money('depo','월세 보증금',50000000), number('rate','전환율',5.25,'%'),
-          money('rent','제시받은 월세 (선택)',0)],
+  fields=[money('jeonse','전세 보증금',100000000,add=M(1e8,1e7,1e6)), money('depo','월세 보증금',10000000,add=M(1e7,1e6)), number('rate','전환율',5.25,'%'),
+          money('rent','제시받은 월세',0,add=M(1e5,1e4),opt=True)],
+  more='제시받은 월세 입력 (선택)', nudge='집주인이 월세를 제시했나요?', nudge_sub='넣으면 법정 상한을 넘는지 알려줘요',
   note='계약 기간 중 전세를 월세로 바꿀 때 법정 상한은 한국은행 기준금리 + 2%p예요 (2026년 11월 기준 3.25% + 2%p).',
   article='''<h2>전월세 전환율이란</h2>
 <p>전세 보증금 일부를 월세로 바꿀 때 적용하는 연 이율이에요. 계산식은 <b>(전세 보증금 − 월세 보증금) × 전환율 ÷ 12</b>예요.</p>
@@ -152,19 +158,21 @@ PAGES = {
 <p>아파트 광고의 "34평"은 보통 복도와 계단까지 더한 공급면적 기준이에요. 실제로 쓰는 공간은 전용면적이에요.</p>'''),
 'vat': dict(name='부가세', h1='부가세 계산기',
   desc='합계금액에서 공급가액과 부가세를 나누거나, 공급가액에 부가세 10%를 더해요.',
-  fields=[seg('mode','계산 방식',[('total','합계금액에서 나누기'),('supply','공급가액에 더하기')]), money('amt','금액',110000,M(11000,110000,1100000))],
+  fields=[seg('mode','계산 방식',[('total','합계금액에서 나누기'),('supply','공급가액에 더하기')]), money('amt','금액',110000,add=M(1e6,1e5,1e4))],
   note='부가세율 10% 기준이에요.',
   article='''<h2>부가세 계산 방법</h2>
 <p>합계금액(부가세 포함)이 있을 때 <b>공급가액 = 합계금액 ÷ 1.1</b>, <b>부가세 = 합계금액 − 공급가액</b>이에요. 공급가액에서 시작한다면 부가세는 공급가액의 10%예요.</p>'''),
 'discount': dict(name='할인율', h1='할인율 계산기',
   desc='할인가, 할인 금액, 중복 할인의 실제 할인율을 계산해요.',
-  fields=[money('price','원래 가격',50000,M(10000,50000,100000)), number('r1','할인율',20,'%',[10,20,30,50]), number('r2','추가 할인율 (중복 할인)',0,'%',[0,5,10])],
+  fields=[money('price','원래 가격',50000,add=M(1e5,1e4,1e3)), number('r1','할인율',20,'%',[10,20,30,50]), number('r2','추가 할인율 (중복 할인)',0,'%',[0,5,10],opt=True)],
+  more='추가 할인 입력 (선택)', nudge='쿠폰이나 카드 할인이 또 있나요?', nudge_sub='중복 할인의 실제 할인율을 알려줘요',
   note='중복 할인은 먼저 할인된 가격에 다시 할인이 적용돼요.',
   article='''<h2>20% + 10% 할인은 30%가 아니에요</h2>
 <p>중복 할인은 두 번째 할인이 이미 깎인 가격에 적용돼요. 20% 할인 후 10%를 더 깎으면 원래 가격의 72%를 내니까 실제 할인율은 28%예요.</p>'''),
 'margin': dict(name='마진율·원가', h1='마진율 계산기',
   desc='원가와 판매가로 마진율, 원가율, 마크업률을 계산하고 목표 마진에 맞는 판매가를 알려줘요.',
-  fields=[money('cost','원가',7000), money('price','판매가',10000), number('target','목표 마진율',30,'%',[20,30,40,50])],
+  fields=[money('cost','원가',7000,add=M(1e4,1e3,1e2)), money('price','판매가',10000,add=M(1e4,1e3,1e2)), number('target','목표 마진율',30,'%',[20,30,40,50],opt=True)],
+  more='목표 마진율 입력 (선택)', nudge='목표 마진율이 있나요?', nudge_sub='맞는 판매가를 계산해 드려요',
   note='부가세와 카드 수수료, 배송비는 빠져 있어요.',
   article='''<h2>마진율과 마크업률의 차이</h2>
 <ul><li><b>마진율</b> = 이익 ÷ 판매가. 7천 원짜리를 1만 원에 팔면 30%예요.</li><li><b>마크업률</b> = 이익 ÷ 원가. 같은 경우 약 42.9%예요.</li></ul>
@@ -173,17 +181,18 @@ PAGES = {
   desc='관계, 친한 정도, 참석 여부로 결혼식 축의금과 장례식 부의금 적정 금액을 알려줘요. 2026년 설문 기준.',
   fields=[seg('event','경조사',[('wed','결혼식'),('fun','장례식')]),
           seg('rel','관계',[('family','가족·친척'),('close','친한 친구'),('friend','친구'),('acq','아는 사이'),('cowork','직장 동료'),('boss','직장 상사'),('client','거래처')],2),
-          seg('close','친한 정도',[('-1','가끔 연락'),('0','보통'),('1','아주 친함')],1),
+          seg('close','친한 정도',[('-1','가끔 연락'),('0','보통'),('1','아주 친함')],1,opt=True),
           seg('attend','참석 여부',[('yes','참석'),('no','못 가요 (송금)')],show='event=wed'),
-          seg('hall','예식 장소',[('normal','일반 예식장'),('hotel','호텔')],show='event=wed&attend=yes'),
-          number('people','함께 가는 인원 (본인 포함)',1,'명',[1,2,3,4],show='event=wed&attend=yes')],
+          seg('hall','예식 장소',[('normal','일반 예식장'),('hotel','호텔')],show='event=wed&attend=yes',opt=True),
+          number('people','함께 가는 인원 (본인 포함)',1,'명',[1,2,3,4],show='event=wed&attend=yes',opt=True)],
+  more='친한 정도·예식 장소·동반 인원 (선택)', nudge='호텔 예식이거나 같이 가나요?', nudge_sub='친한 정도와 동반 인원까지 반영해요',
   note='정답은 없어요. 2026년 설문과 흔한 관례를 바탕으로 한 무난한 금액이에요.',
   article="""<h2>요즘 축의금, 얼마나 낼까</h2>
 <p>2026년 5월 전국 성인 1,500명 설문(틸리언 프로)에서 축의금 평균은 97,900원, 조의금 평균은 95,300원이었어요. 두 경우 모두 10만 원을 내는 사람이 가장 많았어요(축의금 65.3%, 조의금 61.8%).</p>
 <ul><li>금액을 정하는 기준은 친밀도(86.7%)가 압도적이에요.</li><li>호텔 결혼식에 참석한다면 10만 원(55.9%), 15만 원(18.7%), 20만 원(15.2%) 순이었어요.</li><li>배우자나 가족과 함께 간다면 식대를 생각해 1명당 5만~10만 원을 더하는 경우가 많아요.</li></ul>
 <p>부의금과 축의금은 보통 5만, 10만, 15만, 20만, 30만 원처럼 끊어서 내요.</p>
 <p class="note">출처: <a href="https://v.daum.net/v/20260516003319431">조선일보 「10만원 봉투도 그저 그렇다」 (2026.5.16)</a></p>"""),
-'sebaetdon': dict(name='세뱃돈', h1='세뱃돈 계산기',
+'sebaetdon': dict(name='세뱃돈', h1='세뱃돈 계산기', grid2=True,
   desc='아이들 나이별로 세뱃돈 적정 금액과 총액, 은행에서 바꿀 신권 장수까지 계산해요.',
   fields=[number('pre','미취학 아이',0,'명',[0,1,2]), number('e1','초등 저학년',1,'명',[0,1,2]), number('e2','초등 고학년',1,'명',[0,1,2]),
           number('m','중학생',1,'명',[0,1,2]), number('h','고등학생',0,'명',[0,1,2]), number('u','대학생·취준생',1,'명',[0,1,2]),
@@ -249,6 +258,9 @@ def field(f):
             if t != 'money': return f'{v}{f["unit"]}'
             return (f'{v//100000000}억' if v >= 1e8 and v % 100000000 == 0 else f'{v/10000:,.0f}만' if v >= 10000 else f'{v:,}') + ('원' if v < 10000 else '')
         chips = f'<div class="chips" data-for="{k}">' + ''.join(f'<button type="button" data-v="{v}">{lab(v)}</button>' for v in f['chips']) + '</div>'
+    if f.get('add'):
+        al = lambda v: '+' + (f'{v//100000000}억' if v >= 1e8 else f'{v//10000000}천만' if v >= 1e7 else f'{v//10000}만' if v >= 1e4 else f'{v//1000}천' if v >= 1e3 else f'{v}')
+        chips = f'<div class="chips add" data-for="{k}">' + ''.join(f'<button type="button" data-add="{v}">{al(v)}</button>' for v in f['add']) + '<button type="button" class="reset" data-reset>초기화</button></div>'
     unit = f'<span>{f["unit"]}</span>' if f['unit'] else ''
     return f'<div class="fw"{show}><label for="f-{k}" id="l-{k}">{E(f["label"])}</label><div class="field"><input id="f-{k}" data-k="{k}" data-t="{t}" inputmode="{mode}" value="{val}">{unit}</div>{hint}{chips}</div>'
 
@@ -280,19 +292,20 @@ def calc_page(slug, p, variant=None):
     chips = hero_chips(slug)
     main_f = ''.join(field(f) for f in p["fields"] if not f.get('opt'))
     opt_f = ''.join(field(f) for f in p["fields"] if f.get('opt'))
-    if opt_f and not variant: main_f += f'<details class="more"><summary>{E(p.get("more","더 입력하기 (선택)"))}</summary>{opt_f}</details>'
-    if variant == 'a': main_f = '<div class="f2">' + main_f + opt_f + '</div>'
-    if variant == 'b': main_f = '<div class="f2">' + main_f + '</div>'
+    if p.get('grid2'): main_f = '<div class="f2">' + main_f + '</div>'
     faq = ''
     if p.get('faq'):
         faq = '<h2>자주 묻는 질문</h2>' + ''.join(f'<details class="faq"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in p['faq'])
     sec = '<div id="r-sec"></div><div id="r-bars"></div>'
     note = f'<div class="note">{E(p["note"])}</div>'
-    RES, detail = sec + note, ''
-    if variant == 'a': RES = f'<details class="more"><summary>계산 내역 보기</summary>{sec}</details>' + note
-    if variant == 'b':
-        RES = f'<a class="nudge" href="#detail"><span><b>{E(p.get("nudge","더 정확하게 계산하기"))}</b><small>{E(p.get("nudge_sub","아래에서 추가 항목을 넣을 수 있어요"))}</small></span><i aria-hidden="true">↓</i></a>'
-        detail = f'<section class="band" id="detail"><div class="wrap"><div class="calc"><div class="card"><h3>자세히 계산</h3><div class="muted">상여금이나 연차수당이 있다면 넣어주세요. 위 결과에 바로 반영돼요.</div><form onsubmit="return false">{opt_f}</form></div><div class="card"><h3>계산 내역</h3>{sec}{note}</div></div></div></section>'
+    if opt_f:
+        nb, ns = p.get('nudge', '더 정확하게 계산하기'), p.get('nudge_sub', '아래에서 추가 항목을 넣을 수 있어요')
+        cards = f'<div class="calc"><div class="card"><h3>자세히 계산</h3><div class="muted">{E(p.get("more","추가 항목"))}. 바꾸면 위 결과에 바로 반영돼요.</div><form onsubmit="return false">{opt_f}</form></div><div class="card"><h3>계산 내역</h3>{sec}{note}</div></div>'
+    else:
+        nb, ns = '계산 내역 자세히 보기', '항목별로 얼마인지 아래에서 볼 수 있어요'
+        cards = f'<div class="card dcard"><h3>계산 내역</h3>{sec}{note}</div>'
+    RES = f'<a class="nudge" href="#detail"><span><b>{E(nb)}</b><small>{E(ns)}</small></span><i aria-hidden="true">↓</i></a>'
+    detail = f'<section class="band" id="detail"><div class="wrap">{cards}</div></section>'
     return f'''{head(title, p["desc"], slug + ".html")}
 <body data-calc="{slug}">
 {HEADER}
@@ -339,7 +352,7 @@ def index_page():
       <h3>연봉 실수령액 빠른 계산</h3>
       <div class="muted">연봉을 입력하면 월 실수령액이 바로 나와요</div>
       <label for="q-sal">연봉</label>
-      <div class="field"><input id="q-sal" inputmode="numeric" value="40,000,000"><span>원</span></div>
+      <div class="field"><input id="q-sal" inputmode="numeric" value="25,882,560"><span>원</span></div>
       <div class="hint" id="q-sal-h"></div>
       <div class="hero-res">
         <div><div class="muted">월 예상 실수령액</div><div class="big" id="q-out">0<small>원</small></div></div>
@@ -379,8 +392,6 @@ def main():
     files = {'index.html': index_page(), 'about.html': text_page('about', '소개', ABOUT), 'privacy.html': text_page('privacy', '개인정보처리방침', PRIVACY)}
     for slug, p in PAGES.items():
         files[f'{slug}.html'] = calc_page(slug, p)
-    files['severance-a.html'] = calc_page('severance', PAGES['severance'], 'a')
-    files['severance-b.html'] = calc_page('severance', PAGES['severance'], 'b')
     urls = [BASE] + [BASE + n for n in sorted(files) if n != 'index.html']
     files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n'
     files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
