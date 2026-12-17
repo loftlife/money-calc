@@ -12,12 +12,14 @@
 <meta property="og:url" content="https://money.chuckchuck.kr/annual-leave.html">
 <link rel="canonical" href="https://money.chuckchuck.kr/annual-leave.html">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="assets/style.css?v=040f7432">
+<link rel="stylesheet" href="assets/style.css?v=d5a649b8">
 </head>
 <body data-calc="annual-leave">
 <header><div class="wrap">
   <a class="logo" href="index.html"><i>₩</i>머니척척</a>
-  <nav><a href="index.html#all">전체 계산기</a><a href="salary.html">연봉</a><a href="loan.html">대출</a></nav>
+  <div class="search hs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14M20 20l-4-4"/></svg><input class="find" type="search" placeholder="계산기 찾기 (예: 월급, 복비)" autocomplete="off" aria-label="계산기 검색"><div class="sres" hidden></div></div>
+  <button class="sbtn" type="button" aria-label="계산기 검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14M20 20l-4-4"/></svg></button>
+  <details class="menu"><summary><i aria-hidden="true">☰</i>전체 메뉴</summary><div class="mpanel"><div class="wrap"><div class="search ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14M20 20l-4-4"/></svg><input class="find" type="search" placeholder="계산기 찾기 (예: 월급, 복비)" autocomplete="off" aria-label="계산기 검색"><div class="sres" hidden></div></div><div class="mcols"><div><b>급여·근로</b><a href="salary.html">연봉 실수령액</a><a href="severance.html">퇴직금</a><a href="unemployment.html">실업급여</a><a href="weekly-pay.html">주휴수당·시급</a><a href="insurance.html">4대보험료</a><a href="annual-leave.html">연차</a></div><div><b>세금</b><span>종합소득세·3.3% 환급 · 준비 중</span><span>연말정산 · 준비 중</span></div><div><b>대출·할부·저축</b><a href="loan.html">대출 이자</a><a href="car-loan.html">자동차 할부</a><a href="savings.html">예금·적금 이자</a></div><div><b>자동차</b><a href="car-tax.html">자동차세</a><span>자동차 보험료 · 준비 중</span><span>중고차 감가 · 준비 중</span></div><div><b>부동산</b><a href="brokerage.html">중개수수료</a><span>취득세 · 준비 중</span><a href="rent-conversion.html">전월세 전환</a><span>청약 가점 · 준비 중</span><a href="pyeong.html">평수 변환</a></div><div><b>장사·쇼핑</b><a href="vat.html">부가세</a><a href="discount.html">할인율</a><a href="margin.html">마진율·원가</a></div><div><b>생활·가족</b><span>환율 · 준비 중</span><span>전기·가스요금 · 준비 중</span><a href="gift-money.html">축의금·부의금</a><a href="sebaetdon.html">세뱃돈</a></div></div></div></div></details>
 </div></header>
 <main>
   <section class="hero"><div class="wrap hgrid">
@@ -53,6 +55,7 @@
   <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="index.html#all">전체 계산기</a></div>
   <div>머니척척의 모든 계산 결과는 참고용이며 법적 효력이 없습니다. 2026년 기준.</div>
 </div></footer>
-<script src="assets/app.js?v=040f7432"></script>
+<script>window.CALCS=[["salary", "연봉 실수령액", "세금 떼고 매달 얼마 받을까 월급 세후 실수령 연봉표 급여", "급여·근로"], ["severance", "퇴직금", "근속기간으로 바로 계산 퇴직 퇴사", "급여·근로"], ["unemployment", "실업급여", "받을 수 있는 금액과 기간 구직급여 실직 퇴사", "급여·근로"], ["weekly-pay", "주휴수당·시급", "알바 주급과 주휴수당 알바 시급 주급 최저임금 아르바이트", "급여·근로"], ["insurance", "4대보험료", "월급에서 빠지는 보험료 국민연금 건강보험 고용보험 장기요양", "급여·근로"], ["annual-leave", "연차", "입사일 기준 연차 일수 휴가 연차수당 월차", "급여·근로"], ["", "종합소득세·3.3% 환급", "프리랜서 세금과 환급액 ", "세금"], ["", "연말정산", "13월의 월급 미리 보기 ", "세금"], ["loan", "대출 이자", "상환 방식별 월 상환액 주택담보 신용대출 상환 이자 원리금", "대출·할부·저축"], ["car-loan", "자동차 할부", "신차·중고차 월 납입금 차 할부 신차 중고차 신용점수", "대출·할부·저축"], ["savings", "예금·적금 이자", "세후 만기 수령액 이자 예금 적금 만기", "대출·할부·저축"], ["car-tax", "자동차세", "배기량·연식별 연 자동차세 자동차세 연납", "자동차"], ["", "자동차 보험료", "나이·차종별 대략적인 범위 ", "자동차"], ["", "중고차 감가", "연식별 예상 시세 ", "자동차"], ["brokerage", "중개수수료", "매매·전월세 복비 복비 부동산 수수료", "부동산"], ["", "취득세", "집 살 때 내는 세금 ", "부동산"], ["rent-conversion", "전월세 전환", "보증금 ↔ 월세 환산 전세 월세 전환율 보증금", "부동산"], ["", "청약 가점", "내 청약 점수 확인 ", "부동산"], ["pyeong", "평수 변환", "평 ↔ ㎡ 바로 바꾸기 평 제곱미터 면적 ㎡", "부동산"], ["vat", "부가세", "공급가액과 부가세 나누기 부가가치세 세금계산서 공급가액", "장사·쇼핑"], ["discount", "할인율", "할인가와 중복 할인 세일 할인가 퍼센트", "장사·쇼핑"], ["margin", "마진율·원가", "판매가와 남는 돈 마진 원가 판매가 수익", "장사·쇼핑"], ["", "환율", "오늘 환율로 바꾸기 ", "생활·가족"], ["", "전기·가스요금", "사용량으로 요금 예상 ", "생활·가족"], ["gift-money", "축의금·부의금", "관계별 적정 금액 축의금 부의금 조의금 결혼식 장례식 경조사", "생활·가족"], ["sebaetdon", "세뱃돈", "나이별 세뱃돈과 신권 장수 세뱃돈 설날 용돈 신권", "생활·가족"]]</script>
+<script src="assets/app.js?v=d5a649b8"></script>
 </body>
 </html>

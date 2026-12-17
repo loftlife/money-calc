@@ -204,5 +204,25 @@ if(id&&C[id]){
 const q=$('q-sal');
 if(q){q.addEventListener('focus',()=>q.select());const go=()=>{const v=num(q);q.value=v?won(v):'';$('q-sal-h').textContent=kor(v);$('q-out').innerHTML=won(salaryCore(v,2e5,1,0).net)+'<small>원</small>'};q.addEventListener('input',go);go()}
 
+/* 계산기 검색 + 전체 메뉴 */
+const norm=t=>t.replace(/\s+/g,'').toLowerCase();
+document.querySelectorAll('.search').forEach(w=>{
+ const f=w.querySelector('.find'),box=w.querySelector('.sres');let list=[];
+ if(!f||!window.CALCS)return;
+ const show=()=>{const q=norm(f.value);if(!q){box.hidden=true;return}
+  list=CALCS.filter(c=>norm(c[1]+c[2]+c[3]).includes(q)).sort((a,b)=>!a[0]-!b[0]);
+  box.innerHTML=list.length?list.map((c,i)=>`<a href="${c[0]?c[0]+'.html':'index.html#all'}" class="${c[0]?'':'off'}${i===0&&c[0]?' hi':''}">${c[1]}<small>${c[0]?c[3]:'준비 중'}</small></a>`).join(''):'<p>찾는 계산기가 없어요. 전체 메뉴에서 확인해 보세요.</p>';box.hidden=false};
+ f.addEventListener('input',show);f.addEventListener('focus',show);
+ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&list[0]&&list[0][0]){location.href=list[0][0]+'.html'}else if(e.key==='Escape'){box.hidden=true;f.blur()}});
+ document.addEventListener('click',e=>{if(!w.contains(e.target))box.hidden=true});
+});
+const menuEl=document.querySelector('.menu');
+if(menuEl){
+ document.querySelectorAll('.mcols a').forEach(a=>a.addEventListener('click',()=>menuEl.open=false));
+ const sb=document.querySelector('.sbtn');
+ if(sb)sb.addEventListener('click',()=>{menuEl.open=true;setTimeout(()=>menuEl.querySelector('.find').focus(),30)});
+ menuEl.addEventListener('toggle',()=>document.body.classList.toggle('mopen',menuEl.open));
+}
+
 if(typeof module!=='undefined')module.exports={C,salaryCore};
 }

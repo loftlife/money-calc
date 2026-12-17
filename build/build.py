@@ -233,16 +233,35 @@ def head(title, desc, path=''):
 
 HEADER = '''<header><div class="wrap">
   <a class="logo" href="index.html"><i>₩</i>머니척척</a>
-  <nav><a href="index.html#all">전체 계산기</a><a href="salary.html">연봉</a><a href="loan.html">대출</a></nav>
+  SEARCHBOX
+  <button class="sbtn" type="button" aria-label="계산기 검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14M20 20l-4-4"/></svg></button>
+  MENU
 </div></header>'''
 FOOTER = '''<footer><div class="wrap">
   <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="index.html#all">전체 계산기</a></div>
   <div>머니척척의 모든 계산 결과는 참고용이며 법적 효력이 없습니다. 2026년 기준.</div>
 </div></footer>
+CALCSJS
 <script src="assets/app.js?v=VERSION"></script>
 </body>
 </html>'''
 AD = '<div class="ad">광고 영역</div>'
+
+ALIAS = {'salary':'월급 세후 실수령 연봉표 급여','severance':'퇴직 퇴사','unemployment':'구직급여 실직 퇴사','weekly-pay':'알바 시급 주급 최저임금 아르바이트','insurance':'국민연금 건강보험 고용보험 장기요양','annual-leave':'휴가 연차수당 월차','loan':'주택담보 신용대출 상환 이자 원리금','car-loan':'차 할부 신차 중고차 신용점수','savings':'이자 예금 적금 만기','car-tax':'자동차세 연납','brokerage':'복비 부동산 수수료','rent-conversion':'전세 월세 전환율 보증금','pyeong':'평 제곱미터 면적 ㎡','vat':'부가가치세 세금계산서 공급가액','discount':'세일 할인가 퍼센트','margin':'마진 원가 판매가 수익','gift-money':'축의금 부의금 조의금 결혼식 장례식 경조사','sebaetdon':'세뱃돈 설날 용돈 신권'}
+SVG_FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14M20 20l-4-4"/></svg>'
+
+def searchbox(cls):
+    return f'<div class="search {cls}">{SVG_FIND}<input class="find" type="search" placeholder="계산기 찾기 (예: 월급, 복비)" autocomplete="off" aria-label="계산기 검색"><div class="sres" hidden></div></div>'
+
+def menu():
+    cols = ''.join(f'<div><b>{E(g)}</b>' + ''.join(f'<a href="{s}.html">{E(n)}</a>' if s else f'<span>{E(n)} · 준비 중</span>' for s, n, *_ in items) + '</div>' for g, items in GROUPS)
+    return f'<details class="menu"><summary><i aria-hidden="true">☰</i>전체 메뉴</summary><div class="mpanel"><div class="wrap">{searchbox("ms")}<div class="mcols">{cols}</div></div></div></details>'
+
+def calcs_js():
+    import json
+    idx = [[s, nm, d + ' ' + ALIAS.get(s, ''), g] for g, it in GROUPS for s, nm, d, _ in it]
+    return '<script>window.CALCS=' + json.dumps(idx, ensure_ascii=False) + '</script>'
+
 
 def card(slug, name, d, ic):
     href = f'{slug}.html' if slug else '#'
@@ -405,7 +424,7 @@ def main():
     files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n'
     files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     for name, s in files.items():
-        open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER))
+        open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER).replace('  SEARCHBOX\n', '  ' + searchbox('hs') + '\n').replace('  MENU\n', '  ' + menu() + '\n').replace('CALCSJS\n', calcs_js() + '\n'))
     print(len(files), 'pages')
 
 if __name__ == '__main__':
