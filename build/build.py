@@ -46,7 +46,7 @@ PAGES = {
   desc='입사일, 퇴사일, 월급만 넣으면 법정 퇴직금을 바로 계산해요.',
   fields=[date('start','입사일','2022-03-02'), date('end','퇴사일',today=True),
           money('pay','월 급여 (세전)',3500000), money('bonus','연간 상여금',0,opt=True), money('leave','연간 연차수당',0,opt=True)],
-  more='상여금·연차수당 입력 (선택)',
+  more='상여금·연차수당 입력 (선택)', nudge='상여금·연차수당이 있나요?', nudge_sub='넣으면 퇴직금이 더 정확해져요',
   faq=[('퇴직금은 언제까지 받아야 하나요?','회사는 퇴사일로부터 14일 안에 퇴직금을 줘야 해요. 당사자끼리 합의하면 늦출 수 있어요.'),('수습 기간도 재직 기간에 들어가나요?','네. 수습 기간도 근무한 기간이라 재직일수에 포함돼요.'),('퇴직금에도 세금이 붙나요?','퇴직소득세가 붙어요. 근속 연수가 길수록 공제가 커서 세금은 보통 퇴직금의 몇 % 수준이에요.'),('계약직이나 알바도 받을 수 있나요?','1년 이상, 주 15시간 이상 일했다면 고용 형태와 상관없이 받을 수 있어요.')],
   note='법정 퇴직금 기준 추정치예요. 퇴직소득세는 빼지 않았어요. 회사의 퇴직연금 제도(DC형)에 따라 실제 금액은 다를 수 있어요.',
   article='''<h2>퇴직금 계산 방법</h2>
@@ -284,7 +284,7 @@ def calc_page(slug, p, variant=None):
     RES, detail = sec + note, ''
     if variant == 'a': RES = f'<details class="more"><summary>계산 내역 보기</summary>{sec}</details>' + note
     if variant == 'b':
-        RES = f'<a class="btn wide" href="#detail">{E(p.get("more","자세히 계산"))} ↓</a>'
+        RES = f'<a class="nudge" href="#detail"><span><b>{E(p.get("nudge","더 정확하게 계산하기"))}</b><small>{E(p.get("nudge_sub","아래에서 추가 항목을 넣을 수 있어요"))}</small></span><i aria-hidden="true">↓</i></a>'
         detail = f'<section class="band" id="detail"><div class="wrap"><div class="calc"><div class="card"><h3>자세히 계산</h3><div class="muted">상여금이나 연차수당이 있다면 넣어주세요. 위 결과에 바로 반영돼요.</div><form onsubmit="return false">{opt_f}</form></div><div class="card"><h3>계산 내역</h3>{sec}{note}</div></div></div></section>'
     return f'''{head(title, p["desc"], slug + ".html")}
 <body data-calc="{slug}">
@@ -308,8 +308,9 @@ def calc_page(slug, p, variant=None):
     <div class="hero-links hk">{chips}</div>
   </div></section>
   {detail}
-  {all_groups()}
   <section class="band"><div class="wrap article">{p["article"]}{faq}</div></section>
+  <div class="wrap">{AD}</div>
+  {all_groups()}
 </main>
 {FOOTER}'''
 

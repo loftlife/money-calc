@@ -125,3 +125,11 @@ footer a{text-decoration:none}
 #detail .calc{margin:0}
 #detail .card{border:0;box-shadow:0 2px 10px rgb(0 0 0/.05)}
 @media(max-width:480px){.f2{grid-template-columns:minmax(0,1fr)}}
+
+html{scroll-behavior:smooth}
+.nudge{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:14px 16px;border-radius:16px;background:var(--main);color:var(--main-ink);text-decoration:none}
+.nudge span{display:flex;flex-direction:column;line-height:1.35}
+.nudge b{font-size:16px}.nudge small{font-size:14px;opacity:.85}
+.nudge i{font-style:normal;font-size:22px;font-weight:800;width:40px;height:40px;border-radius:50%;background:rgb(255 255 255/.18);display:grid;place-items:center;flex:none;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.nudge i{animation:none}}
