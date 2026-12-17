@@ -296,6 +296,7 @@ def group_of(slug):
     for g, items in GROUPS:
         if any(s == slug for s, *_ in items): return g, items
 
+POP = ['salary','severance','unemployment','loan','car-loan','gift-money','weekly-pay','brokerage']
 HERO_CHIPS = ['salary','severance','unemployment','loan','car-loan','car-tax','brokerage','rent-conversion','vat','margin','gift-money','sebaetdon']
 
 def hero_chips(cur=''):
@@ -365,27 +366,21 @@ def calc_page(slug, p, variant=None):
 def index_page():
     n = sum(1 for _, it in GROUPS for s, *_ in it if s)
     total = sum(len(it) for _, it in GROUPS)
-    groups = ''.join(f'<div class="grp"><h3 class="gh">{E(g)}</h3><div class="grid">{"".join(card(*it) for it in items)}</div></div>' for g, items in GROUPS)
+    info = {sl: (nm, ic) for _, it in GROUPS for sl, nm, d, ic in it if sl}
+    pop = ''.join(f'<a href="{sl}.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ICON[info[sl][1]]}"/></svg></span>{E(info[sl][0])}</a>' for sl in POP)
     return f'''{head(f"{SITE} - 연봉 실수령액, 퇴직금, 대출 이자 등 돈 계산기 모음", "연봉 실수령액, 퇴직금, 실업급여, 대출 이자, 자동차 할부까지. 2026년 기준 돈 계산기를 한곳에서 무료로 쓰세요.")}
 <body>
 {HEADER}
 <main>
-  <section class="hero"><div class="wrap hgrid">
+  <section class="hero"><div class="wrap hgrid home">
     <div class="ht">
       <h1>내 돈 계산,<br>숫자만 넣으면 끝.</h1>
-      <p>연봉 실수령액부터 자동차 할부까지. 2026년 기준으로 바로 계산해 드려요.</p>
+      <p>2026년 기준 돈 계산기 {n}개를 한곳에서 무료로.</p>
     </div>
-    <div class="hero-links hk">{hero_chips()}</div>
-    <div class="card hc">
-      <h3>연봉 실수령액 빠른 계산</h3>
-      <div class="muted">연봉을 입력하면 월 실수령액이 바로 나와요</div>
-      <label for="q-sal">연봉</label>
-      <div class="field"><input id="q-sal" inputmode="numeric" value="25,882,560"><span>원</span></div>
-      <div class="hint" id="q-sal-h"></div>
-      <div class="hero-res">
-        <div><div class="muted">월 예상 실수령액</div><div class="big" id="q-out">0<small>원</small></div></div>
-        <a class="btn" href="salary.html">자세히 계산</a>
-      </div>
+    <div class="card hc popcard">
+      <h3>많이 찾는 계산기</h3>
+      <div class="pop">{pop}</div>
+      <a class="allbtn" href="#all">계산기 {total}개 전체 보기 ↓</a>
     </div>
   </div></section>
   {all_groups()}
