@@ -141,8 +141,8 @@ discount(v){
 },
 'gift-money'(v){
  const ST=[5,10,15,20,30,50],wed=v.event==='wed';
- const REL={family:[2,2],close:[2,1],friend:[1,1],acq:[0,0],cowork:[1,1],boss:[1,1],client:[1,1]};
- const names={family:'가족·친척',close:'친한 친구',friend:'친구',acq:'아는 사이',cowork:'직장 동료',boss:'직장 상사',client:'거래처'};
+ const REL={family:[2,2],close:[2,1],friend:[1,1],acq:[0,0],cowork:[1,1],client:[1,1]};
+ const names={family:'가족·친척',close:'친한 친구',friend:'친구',acq:'지인',cowork:'직장 동료',client:'거래처'};
  let i=REL[v.rel][wed?0:1]+(+v.close),why=[names[v.rel]+' 기준 '+ST[Math.max(0,Math.min(5,REL[v.rel][wed?0:1]))]+'만 원'];
  if(+v.close)why.push(+v.close>0?'아주 친한 사이라 한 단계 위':'가끔 연락하는 사이라 한 단계 아래');
  if(wed&&v.attend==='no'){i--;why.push('불참이라 식대 몫 한 단계 아래')}
