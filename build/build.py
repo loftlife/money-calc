@@ -296,7 +296,7 @@ def group_of(slug):
     for g, items in GROUPS:
         if any(s == slug for s, *_ in items): return g, items
 
-POP = ['salary','severance','unemployment','loan','car-loan','gift-money','weekly-pay','brokerage']
+POP = ['salary','severance','unemployment','weekly-pay','loan','brokerage','gift-money','sebaetdon']
 HERO_CHIPS = ['salary','severance','unemployment','loan','car-loan','car-tax','brokerage','rent-conversion','vat','margin','gift-money','sebaetdon']
 
 def hero_chips(cur=''):
