@@ -44,8 +44,8 @@ PAGES = {
 <p>소득세는 국세청 근로소득 간이세액표와 같은 방식(근로소득공제, 인적공제, 특별소득공제, 근로소득세액공제)으로 추정해요. 부양가족과 자녀가 많을수록 소득세가 줄어들어요.</p>'''),
 'severance': dict(name='퇴직금', h1='퇴직금 계산기',
   desc='입사일, 퇴사일, 월급만 넣으면 법정 퇴직금을 바로 계산해요.',
-  fields=[date('start','입사일','2022-03-02'), date('end','퇴사일 (마지막 근무 다음 날)',today=True),
-          money('pay','퇴직 전 월 급여 (세전, 수당 포함)',3500000), money('bonus','연간 상여금',0,opt=True), money('leave','연간 연차수당',0,opt=True)],
+  fields=[date('start','입사일','2022-03-02'), date('end','퇴사일',today=True),
+          money('pay','월 급여 (세전)',3500000), money('bonus','연간 상여금',0,opt=True), money('leave','연간 연차수당',0,opt=True)],
   more='상여금·연차수당 입력 (선택)',
   faq=[('퇴직금은 언제까지 받아야 하나요?','회사는 퇴사일로부터 14일 안에 퇴직금을 줘야 해요. 당사자끼리 합의하면 늦출 수 있어요.'),('수습 기간도 재직 기간에 들어가나요?','네. 수습 기간도 근무한 기간이라 재직일수에 포함돼요.'),('퇴직금에도 세금이 붙나요?','퇴직소득세가 붙어요. 근속 연수가 길수록 공제가 커서 세금은 보통 퇴직금의 몇 % 수준이에요.'),('계약직이나 알바도 받을 수 있나요?','1년 이상, 주 15시간 이상 일했다면 고용 형태와 상관없이 받을 수 있어요.')],
   note='법정 퇴직금 기준 추정치예요. 퇴직소득세는 빼지 않았어요. 회사의 퇴직연금 제도(DC형)에 따라 실제 금액은 다를 수 있어요.',
@@ -267,16 +267,25 @@ def all_groups():
     {AD}
   </div></section>'''
 
-def calc_page(slug, p):
+def calc_page(slug, p, variant=None):
     g, items = group_of(slug)
     title = f'{p["h1"]} 2026 | {SITE}'
     chips = ''.join(f'<a href="{s}.html">{E(n)}</a>' for s, n, *_ in items if s and s != slug)
     main_f = ''.join(field(f) for f in p["fields"] if not f.get('opt'))
     opt_f = ''.join(field(f) for f in p["fields"] if f.get('opt'))
-    if opt_f: main_f += f'<details class="more"><summary>{E(p.get("more","더 입력하기 (선택)"))}</summary>{opt_f}</details>'
+    if opt_f and not variant: main_f += f'<details class="more"><summary>{E(p.get("more","더 입력하기 (선택)"))}</summary>{opt_f}</details>'
+    if variant == 'a': main_f = '<div class="f2">' + main_f + opt_f + '</div>'
+    if variant == 'b': main_f = '<div class="f2">' + main_f + '</div>'
     faq = ''
     if p.get('faq'):
         faq = '<h2>자주 묻는 질문</h2>' + ''.join(f'<details class="faq"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in p['faq'])
+    sec = '<div id="r-sec"></div><div id="r-bars"></div>'
+    note = f'<div class="note">{E(p["note"])}</div>'
+    RES, detail = sec + note, ''
+    if variant == 'a': RES = f'<details class="more"><summary>계산 내역 보기</summary>{sec}</details>' + note
+    if variant == 'b':
+        RES = f'<a class="btn wide" href="#detail">{E(p.get("more","자세히 계산"))} ↓</a>'
+        detail = f'<section class="band" id="detail"><div class="wrap"><div class="calc"><div class="card"><h3>자세히 계산</h3><div class="muted">상여금이나 연차수당이 있다면 넣어주세요. 위 결과에 바로 반영돼요.</div><form onsubmit="return false">{opt_f}</form></div><div class="card"><h3>계산 내역</h3>{sec}{note}</div></div></div></section>'
     return f'''{head(title, p["desc"], slug + ".html")}
 <body data-calc="{slug}">
 {HEADER}
@@ -293,12 +302,12 @@ def calc_page(slug, p):
       <div class="hres">
         <div class="res-top"><div class="muted" id="r-label"></div><div class="big" id="r-main"></div><div class="muted" id="r-sub"></div></div>
         <div class="warn" id="r-warn" hidden></div>
-        <div id="r-sec"></div><div id="r-bars"></div>
-        <div class="note">{E(p["note"])}</div>
+        {RES}
       </div>
     </div>
     <div class="hero-links hk">{chips}</div>
   </div></section>
+  {detail}
   {all_groups()}
   <section class="band"><div class="wrap article">{p["article"]}{faq}</div></section>
 </main>
@@ -362,6 +371,8 @@ def main():
     files = {'index.html': index_page(), 'about.html': text_page('about', '소개', ABOUT), 'privacy.html': text_page('privacy', '개인정보처리방침', PRIVACY)}
     for slug, p in PAGES.items():
         files[f'{slug}.html'] = calc_page(slug, p)
+    files['severance-a.html'] = calc_page('severance', PAGES['severance'], 'a')
+    files['severance-b.html'] = calc_page('severance', PAGES['severance'], 'b')
     urls = [BASE] + [BASE + n for n in sorted(files) if n != 'index.html']
     files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n'
     files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
