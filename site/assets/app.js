@@ -17,7 +17,7 @@ const BASE_RATE=3.25;           // 한국은행 기준금리 (2026.11)
 /* 연봉 실수령액 */
 function salaryCore(S,meal,fam,kid){
  const M=S/12,T=Math.max(0,M-meal),A=T*12;
- const pen=Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10;
+ const pen=T>0?Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10:0;
  const hea=Math.floor(T*0.03595/10)*10;
  const ltc=Math.floor(hea*0.9448/7.19/10)*10;
  const emp=Math.floor(T*0.009/10)*10;
@@ -48,7 +48,7 @@ salary(v){
  const price=v.price,down=Math.min(v.down,price),n=+v.term,tax=Math.floor(price*.07),inTax=v.tax==='1';
  const p=price-down+(inTax?tax:0),m=pay(p,v.rate,n),it=m*n-p;
  const terms=[24,36,48,60].map(t=>[t,pay(p,v.rate,t)]),mx=terms[0][1]||1;
- return {label:'월 납입금',main:won(m),unit:'원',sub:n+'개월 · 연 '+v.rate+'% · 할부 원금 '+kor(p),
+ return {label:'월 납입금',main:won(m),unit:'원',sub:(v.type==='used'?'중고차':'신차')+' · '+n+'개월 · 연 '+v.rate+'% · 할부 원금 '+kor(p),
   sec:[{rows:[['차량 가격',W(price)],['선수금',W(-down)],['할부 원금',W(p)],['총 이자',W(it)],['취득세 (7%)'+(inTax?' · 할부 포함':' · 별도 납부'),W(tax)],['총 부담액',W(price+it+(inTax?0:tax)+(inTax?tax:0)),'tot']]}],
   bars:{t:'기간별 월 납입금 비교',items:terms.map(([t,x])=>[t+'개월',x/mx*100,W(x),t===n])}};
 },
@@ -75,7 +75,7 @@ unemployment(v){
   sec:[{rows:[['주 근로시간',wh+'시간'],['주급 (기본)',W(wh*v.hourly)],['주휴수당',W(ju)],['주급 합계',W(wk),'tot'],['월 환산 (주급 × 4.345주)',W(mo)]]}]};
 },
 insurance(v){
- const T=v.pay,pen=Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10,hea=Math.floor(T*0.03595/10)*10,ltc=Math.floor(hea*0.9448/7.19/10)*10,emp=Math.floor(T*0.009/10)*10;
+ const T=v.pay,pen=T>0?Math.floor(Math.min(Math.max(T,410000),6590000)*0.0475/10)*10:0,hea=Math.floor(T*0.03595/10)*10,ltc=Math.floor(hea*0.9448/7.19/10)*10,emp=Math.floor(T*0.009/10)*10;
  const extra=Math.floor(T*(+v.size)/100/10)*10,me=pen+hea+ltc+emp,co=pen+hea+ltc+emp+extra;
  return {label:'근로자 월 부담액',main:won(me),unit:'원',sub:'회사 부담 '+W(co)+' · 합계 '+W(me+co),
   sec:[{t:'근로자 부담',rows:[['국민연금 (4.75%)',W(pen)],['건강보험 (3.595%)',W(hea)],['장기요양보험',W(ltc)],['고용보험 (0.9%)',W(emp)],['합계',W(me),'tot']]},
@@ -141,8 +141,8 @@ discount(v){
 },
 'gift-money'(v){
  const ST=[5,10,15,20,30,50],wed=v.event==='wed';
- const REL={family:[2,2],close:[2,1],friend:[1,1],acq:[0,0],cowork:[1,1],boss:[1,1],client:[1,1]};
- const names={family:'가족·친척',close:'친한 친구',friend:'친구',acq:'아는 사이',cowork:'직장 동료',boss:'직장 상사',client:'거래처'};
+ const REL={family:[2,2],close:[2,1],friend:[1,1],acq:[0,0],cowork:[1,1],client:[1,1]};
+ const names={family:'가족·친척',close:'친한 친구',friend:'친구',acq:'지인',cowork:'직장 동료',client:'거래처'};
  let i=REL[v.rel][wed?0:1]+(+v.close),why=[names[v.rel]+' 기준 '+ST[Math.max(0,Math.min(5,REL[v.rel][wed?0:1]))]+'만 원'];
  if(+v.close)why.push(+v.close>0?'아주 친한 사이라 한 단계 위':'가끔 연락하는 사이라 한 단계 아래');
  if(wed&&v.attend==='no'){i--;why.push('불참이라 식대 몫 한 단계 아래')}
@@ -170,8 +170,10 @@ margin(v){
 };
 
 /* 페이지별 연동 */
+const CAR_RATE={new:[5.0,6.0,7.5,9.5,12.0],used:[7.5,9.0,11.0,13.5,16.0]};  // 신용점수 구간별 예상 금리 (추정)
+function carRate(){const t=document.querySelector('.seg[data-k=type] .on').dataset.v,c=+document.querySelector('.seg[data-k=credit] .on').dataset.v;$('f-rate').value=CAR_RATE[t][c].toFixed(1)}
 const HOOK={
- 'car-loan':{type:x=>{$('f-rate').value=x==='used'?'8.9':'5.5'}},
+ 'car-loan':{type:()=>carRate(),credit:()=>carRate()},
  savings:{kind:x=>{$('l-amt').textContent=x==='dep'?'예치 금액':'월 납입액'}},
  pyeong:{mode:x=>{$('l-val').textContent=x==='p2m'?'평수':'면적 (㎡)'}}
 };
@@ -193,13 +195,34 @@ if(id&&C[id]){
  document.querySelectorAll('[data-t=money]').forEach(el=>{el.value=num(el)?won(num(el)):'';el.addEventListener('input',()=>{const v=num(el);el.value=v?won(v):'';run()})});
  document.querySelectorAll('[data-t=num],input[type=date]').forEach(el=>el.addEventListener('input',run));
  document.querySelectorAll('.seg[data-k]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const h=HOOK[id]&&HOOK[id][s.dataset.k];if(h)h(b.dataset.v);run()}));
- document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=$('f-'+c.dataset.for);el.value=el.dataset.t==='money'?won(+b.dataset.v):b.dataset.v;run()}));
+ document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const el=$('f-'+c.dataset.for);
+  if(b.dataset.add)el.value=won(num(el)+(+b.dataset.add));else if('reset' in b.dataset)el.value='';else el.value=el.dataset.t==='money'?won(+b.dataset.v):b.dataset.v;run()}));
  run();
 }
 
 /* 메인 빠른 계산 */
 const q=$('q-sal');
-if(q){const go=()=>{const v=num(q);q.value=v?won(v):'';$('q-sal-h').textContent=kor(v);$('q-out').innerHTML=won(salaryCore(v,2e5,1,0).net)+'<small>원</small>'};q.addEventListener('input',go);go()}
+if(q){q.addEventListener('focus',()=>q.select());const go=()=>{const v=num(q);q.value=v?won(v):'';$('q-sal-h').textContent=kor(v);$('q-out').innerHTML=won(salaryCore(v,2e5,1,0).net)+'<small>원</small>'};q.addEventListener('input',go);go()}
+
+/* 계산기 검색 + 전체 메뉴 */
+const norm=t=>t.replace(/\s+/g,'').toLowerCase();
+document.querySelectorAll('.search').forEach(w=>{
+ const f=w.querySelector('.find'),box=w.querySelector('.sres');let list=[];
+ if(!f||!window.CALCS)return;
+ const show=()=>{const q=norm(f.value);if(!q){box.hidden=true;return}
+  list=CALCS.filter(c=>norm(c[1]+c[2]+c[3]).includes(q)).sort((a,b)=>!a[0]-!b[0]);
+  box.innerHTML=list.length?list.map((c,i)=>`<a href="${c[0]?c[0]+'.html':'index.html#all'}" class="${c[0]?'':'off'}${i===0&&c[0]?' hi':''}">${c[1]}<small>${c[0]?c[3]:'준비 중'}</small></a>`).join(''):'<p>찾는 계산기가 없어요. 전체 메뉴에서 확인해 보세요.</p>';box.hidden=false};
+ f.addEventListener('input',show);f.addEventListener('focus',show);
+ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&list[0]&&list[0][0]){location.href=list[0][0]+'.html'}else if(e.key==='Escape'){box.hidden=true;f.blur()}});
+ document.addEventListener('click',e=>{if(!w.contains(e.target))box.hidden=true});
+});
+const menuEl=document.querySelector('.menu');
+if(menuEl){
+ document.querySelectorAll('.mcols a').forEach(a=>a.addEventListener('click',()=>menuEl.open=false));
+ const sb=document.querySelector('.sbtn');
+ if(sb)sb.addEventListener('click',()=>{menuEl.open=true;setTimeout(()=>menuEl.querySelector('.find').focus(),30)});
+ menuEl.addEventListener('toggle',()=>document.body.classList.toggle('mopen',menuEl.open));
+}
 
 if(typeof module!=='undefined')module.exports={C,salaryCore};
 }
