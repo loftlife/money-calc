@@ -45,7 +45,9 @@ PAGES = {
 'severance': dict(name='퇴직금', h1='퇴직금 계산기',
   desc='입사일, 퇴사일, 월급만 넣으면 법정 퇴직금을 바로 계산해요.',
   fields=[date('start','입사일','2022-03-02'), date('end','퇴사일 (마지막 근무 다음 날)',today=True),
-          money('pay','퇴직 전 월 급여 (세전, 수당 포함)',3500000), money('bonus','연간 상여금',0), money('leave','연간 연차수당',0)],
+          money('pay','퇴직 전 월 급여 (세전, 수당 포함)',3500000), money('bonus','연간 상여금',0,opt=True), money('leave','연간 연차수당',0,opt=True)],
+  more='상여금·연차수당 입력 (선택)',
+  faq=[('퇴직금은 언제까지 받아야 하나요?','회사는 퇴사일로부터 14일 안에 퇴직금을 줘야 해요. 당사자끼리 합의하면 늦출 수 있어요.'),('수습 기간도 재직 기간에 들어가나요?','네. 수습 기간도 근무한 기간이라 재직일수에 포함돼요.'),('퇴직금에도 세금이 붙나요?','퇴직소득세가 붙어요. 근속 연수가 길수록 공제가 커서 세금은 보통 퇴직금의 몇 % 수준이에요.'),('계약직이나 알바도 받을 수 있나요?','1년 이상, 주 15시간 이상 일했다면 고용 형태와 상관없이 받을 수 있어요.')],
   note='법정 퇴직금 기준 추정치예요. 퇴직소득세는 빼지 않았어요. 회사의 퇴직연금 제도(DC형)에 따라 실제 금액은 다를 수 있어요.',
   article='''<h2>퇴직금 계산 방법</h2>
 <p>퇴직금은 <b>1일 평균임금 × 30일 × (재직일수 ÷ 365)</b>로 계산해요. 1일 평균임금은 퇴직 전 3개월 동안 받은 임금 총액을 그 기간의 일수로 나눈 금액이에요.</p>
@@ -254,34 +256,53 @@ def group_of(slug):
     for g, items in GROUPS:
         if any(s == slug for s, *_ in items): return g, items
 
+def all_groups():
+    n = sum(1 for _, it in GROUPS for s, *_ in it if s)
+    total = sum(len(it) for _, it in GROUPS)
+    groups = ''.join(f'<div class="grp"><h3 class="gh">{E(g)}</h3><div class="grid">{"".join(card(*it) for it in items)}</div></div>' for g, items in GROUPS)
+    return f'''<section class="band" id="all"><div class="wrap">
+    <h2>전체 계산기</h2>
+    <div class="muted">계산기 {total}개 중 {n}개 이용 가능 · 나머지는 차례로 추가돼요</div>
+    {groups}
+    {AD}
+  </div></section>'''
+
 def calc_page(slug, p):
     g, items = group_of(slug)
     title = f'{p["h1"]} 2026 | {SITE}'
-    rel = ''.join(card(*it) for it in items if it[0] != slug)
-    body = f'''{head(title, p["desc"], slug + ".html")}
+    chips = ''.join(f'<a href="{s}.html">{E(n)}</a>' for s, n, *_ in items if s and s != slug)
+    main_f = ''.join(field(f) for f in p["fields"] if not f.get('opt'))
+    opt_f = ''.join(field(f) for f in p["fields"] if f.get('opt'))
+    if opt_f: main_f += f'<details class="more"><summary>{E(p.get("more","더 입력하기 (선택)"))}</summary>{opt_f}</details>'
+    faq = ''
+    if p.get('faq'):
+        faq = '<h2>자주 묻는 질문</h2>' + ''.join(f'<details class="faq"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in p['faq'])
+    return f'''{head(title, p["desc"], slug + ".html")}
 <body data-calc="{slug}">
 {HEADER}
-<main><div class="wrap">
-  <div class="page-head">
-    <div class="crumb"><a href="index.html">홈</a> · {E(g)}</div>
-    <h1>{E(p["h1"])}</h1>
-    <p>{E(p["desc"])}</p>
-  </div>
-  <div class="calc">
-    <form class="card" onsubmit="return false">{"".join(field(f) for f in p["fields"])}</form>
-    <div class="card" aria-live="polite">
-      <div class="res-top"><div class="muted" id="r-label"></div><div class="big" id="r-main"></div><div class="muted" id="r-sub"></div></div>
-      <div class="warn" id="r-warn" hidden></div>
-      <div id="r-sec"></div><div id="r-bars"></div>
-      <div class="note">{E(p["note"])}</div>
+<main>
+  <section class="hero"><div class="wrap hgrid">
+    <div class="ht">
+      <div class="hcrumb"><a href="index.html">홈</a> · {E(g)}</div>
+      <h1>{E(p.get("hero", p["h1"]))}</h1>
+      <p>{E(p["desc"])}</p>
     </div>
-  </div>
-  {AD}
-  <div class="article">{p["article"]}</div>
-  <section class="related"><h2>같이 보면 좋은 계산기</h2><div class="grid">{rel}</div></section>
-</div></main>
+    <div class="card hc" aria-live="polite">
+      <h3>{E(p["h1"])}</h3>
+      <form onsubmit="return false">{main_f}</form>
+      <div class="hres">
+        <div class="res-top"><div class="muted" id="r-label"></div><div class="big" id="r-main"></div><div class="muted" id="r-sub"></div></div>
+        <div class="warn" id="r-warn" hidden></div>
+        <div id="r-sec"></div><div id="r-bars"></div>
+        <div class="note">{E(p["note"])}</div>
+      </div>
+    </div>
+    <div class="hero-links hk">{chips}</div>
+  </div></section>
+  {all_groups()}
+  <section class="band"><div class="wrap article">{p["article"]}{faq}</div></section>
+</main>
 {FOOTER}'''
-    return body
 
 def index_page():
     n = sum(1 for _, it in GROUPS for s, *_ in it if s)
@@ -291,13 +312,13 @@ def index_page():
 <body>
 {HEADER}
 <main>
-  <section class="hero"><div class="wrap">
-    <div>
+  <section class="hero"><div class="wrap hgrid">
+    <div class="ht">
       <h1>내 돈 계산,<br>숫자만 넣으면 끝.</h1>
       <p>연봉 실수령액부터 자동차 할부까지. 2026년 기준으로 바로 계산해 드려요.</p>
-      <div class="hero-links"><a href="severance.html">퇴직금</a><a href="unemployment.html">실업급여</a><a href="loan.html">대출 이자</a><a href="car-loan.html">자동차 할부</a></div>
     </div>
-    <div class="card">
+    <div class="hero-links hk"><a href="severance.html">퇴직금</a><a href="unemployment.html">실업급여</a><a href="loan.html">대출 이자</a><a href="car-loan.html">자동차 할부</a></div>
+    <div class="card hc">
       <h3>연봉 실수령액 빠른 계산</h3>
       <div class="muted">연봉을 입력하면 월 실수령액이 바로 나와요</div>
       <label for="q-sal">연봉</label>
@@ -309,12 +330,7 @@ def index_page():
       </div>
     </div>
   </div></section>
-  <section class="band" id="all"><div class="wrap">
-    <h2>전체 계산기</h2>
-    <div class="muted">계산기 {total}개 중 {n}개 이용 가능 · 나머지는 차례로 추가돼요</div>
-    {groups}
-    {AD}
-  </div></section>
+  {all_groups()}
 </main>
 {FOOTER}'''
 
