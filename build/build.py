@@ -416,7 +416,7 @@ def main():
     for slug, p in PAGES.items():
         files[f'{slug}.html'] = calc_page(slug, p)
     urls = [BASE] + [BASE + n for n in sorted(files) if n != 'index.html']
-    files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n'
+    files['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n'
     files['robots.txt'] = f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     for name, s in files.items():
         open(os.path.join(OUT, name), 'w').write(s.replace('VERSION', VER).replace('  SEARCHBOX\n', '  ' + searchbox('hs') + '\n').replace('  MENU\n', '  ' + menu() + '\n').replace('CALCSJS\n', calcs_js() + '\n'))
