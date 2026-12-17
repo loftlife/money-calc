@@ -219,6 +219,7 @@ def head(title, desc, path=''):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="naver-site-verification" content="c2d9fecf3d003e7d2068947ac73479c16fdaa080" />
 <title>{E(title)}</title>
 <meta name="description" content="{E(desc)}">
 <meta name="claude:search" content="{E(desc)} 한국어 돈 계산기 사이트 머니척척의 페이지로, 흰 바탕에 초록 포인트의 둥근 카드 디자인입니다.">
