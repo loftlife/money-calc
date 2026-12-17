@@ -48,7 +48,7 @@ salary(v){
  const price=v.price,down=Math.min(v.down,price),n=+v.term,tax=Math.floor(price*.07),inTax=v.tax==='1';
  const p=price-down+(inTax?tax:0),m=pay(p,v.rate,n),it=m*n-p;
  const terms=[24,36,48,60].map(t=>[t,pay(p,v.rate,t)]),mx=terms[0][1]||1;
- return {label:'월 납입금',main:won(m),unit:'원',sub:n+'개월 · 연 '+v.rate+'% · 할부 원금 '+kor(p),
+ return {label:'월 납입금',main:won(m),unit:'원',sub:(v.type==='used'?'중고차':'신차')+' · '+n+'개월 · 연 '+v.rate+'% · 할부 원금 '+kor(p),
   sec:[{rows:[['차량 가격',W(price)],['선수금',W(-down)],['할부 원금',W(p)],['총 이자',W(it)],['취득세 (7%)'+(inTax?' · 할부 포함':' · 별도 납부'),W(tax)],['총 부담액',W(price+it+(inTax?0:tax)+(inTax?tax:0)),'tot']]}],
   bars:{t:'기간별 월 납입금 비교',items:terms.map(([t,x])=>[t+'개월',x/mx*100,W(x),t===n])}};
 },
@@ -170,8 +170,10 @@ margin(v){
 };
 
 /* 페이지별 연동 */
+const CAR_RATE={new:[5.0,6.0,7.5,9.5,12.0],used:[7.5,9.0,11.0,13.5,16.0]};  // 신용점수 구간별 예상 금리 (추정)
+function carRate(){const t=document.querySelector('.seg[data-k=type] .on').dataset.v,c=+document.querySelector('.seg[data-k=credit] .on').dataset.v;$('f-rate').value=CAR_RATE[t][c].toFixed(1)}
 const HOOK={
- 'car-loan':{type:x=>{$('f-rate').value=x==='used'?'8.9':'5.5'}},
+ 'car-loan':{type:()=>carRate(),credit:()=>carRate()},
  savings:{kind:x=>{$('l-amt').textContent=x==='dep'?'예치 금액':'월 납입액'}},
  pyeong:{mode:x=>{$('l-val').textContent=x==='p2m'?'평수':'면적 (㎡)'}}
 };
