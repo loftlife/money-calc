@@ -361,6 +361,7 @@ def head(title, desc, path=''):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
 <meta name="naver-site-verification" content="c2d9fecf3d003e7d2068947ac73479c16fdaa080" />
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9525174569093022" crossorigin="anonymous"></script>
 <title>{E(title)}</title>

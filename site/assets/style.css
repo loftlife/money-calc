@@ -1,5 +1,5 @@
 
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#ffffff,#101413);--soft:light-dark(#f3f5f4,#1a201e);--line:light-dark(#e3e7e5,#2a322f);
 --ink:light-dark(#16201c,#eef2f0);--sub:light-dark(#5b6763,#a3b0ab);
 --main:light-dark(#0f6b4f,#3fbf8f);--main-ink:light-dark(#ffffff,#08130f);--main-soft:light-dark(#e7f2ed,#16302a);
